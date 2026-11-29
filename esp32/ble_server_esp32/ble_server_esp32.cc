@@ -225,6 +225,71 @@ private:
 
 BleServerEsp32* g_server;
 
+// Turned off with -DRADBUZZ_BLE_EVENT_DRIVEN=OFF, see CMakeLists.txt
+constexpr auto kEventDriven = RADBUZZ_BLE_EVENT_DRIVEN != 0;
+// When polling
+constexpr auto kPollInterval = 20ms;
+
+IEventNotifier* g_eventq_notifier;
+void (*g_real_eventq_put)(struct ble_npl_eventq*, struct ble_npl_event*);
+
+// Wakes the BLE thread when NimBLE has work for it. The NimBLE host thereby runs on that
+// thread like when polling, but without the periodic wakeups
+void
+EventqPutAndNotify(struct ble_npl_eventq* evq, struct ble_npl_event* ev)
+{
+    g_real_eventq_put(evq, ev);
+
+    if (evq != nimble_port_get_dflt_eventq())
+    {
+        return;
+    }
+
+    if (xPortInIsrContext())
+    {
+        if (g_eventq_notifier->NotifyFromIsr())
+        {
+            portYIELD_FROM_ISR();
+        }
+    }
+    else
+    {
+        g_eventq_notifier->Notify();
+    }
+}
+
+/**
+ * @brief Make NimBLE notify when it has events. Uses an esp-idf internal (the NPL function
+ * table, which exists for ROM compatibility), so fails gracefully if it's unavailable.
+ *
+ * @return true if installed
+ */
+bool
+InstallEventqHook(IEventNotifier& notifier)
+{
+    auto funcs = npl_freertos_funcs_get();
+    if (funcs == nullptr || funcs->p_ble_npl_eventq_put == nullptr)
+    {
+        return false;
+    }
+
+    g_eventq_notifier = &notifier;
+    g_real_eventq_put = funcs->p_ble_npl_eventq_put;
+    funcs->p_ble_npl_eventq_put = EventqPutAndNotify;
+
+    return true;
+}
+
+void
+UninstallEventqHook()
+{
+    auto funcs = npl_freertos_funcs_get();
+    if (funcs && funcs->p_ble_npl_eventq_put == EventqPutAndNotify)
+    {
+        funcs->p_ble_npl_eventq_put = g_real_eventq_put;
+    }
+}
+
 } // namespace
 
 BleServerEsp32::BleServerEsp32()
@@ -235,6 +300,10 @@ BleServerEsp32::BleServerEsp32()
 
 BleServerEsp32::~BleServerEsp32()
 {
+    if (m_event_driven)
+    {
+        UninstallEventqHook();
+    }
     g_server = nullptr;
 }
 
@@ -549,7 +618,7 @@ BleServerEsp32::StartScanForCurrentServiceFilter()
 
 
 void
-BleServerEsp32::Start(IEventNotifier& notifier [[maybe_unused]])
+BleServerEsp32::Start(IEventNotifier& notifier)
 {
     // Setup the characteristics
     for (const auto& c : m_characteristics)
@@ -574,6 +643,17 @@ BleServerEsp32::Start(IEventNotifier& notifier [[maybe_unused]])
     //esp_nimble_init();
     //esp_nimble_hci_init();                     // 2 - Initialize ESP controller
     nimble_port_init();  // 3 - Initialize the host stack
+
+    // Events posted before this are handled by the first PollEvents
+    if (kEventDriven)
+    {
+        m_event_driven = InstallEventqHook(notifier);
+        if (!m_event_driven)
+        {
+            printf("BLE: can't hook the NimBLE event queue, polling instead\n");
+        }
+    }
+
     ble_svc_gap_init();  // 4 - Initialize NimBLE configuration - gap service
     ble_svc_gatt_init(); // 4 - Initialize NimBLE configuration - gatt service
     ble_svc_ans_init();
@@ -1285,6 +1365,11 @@ BleServerEsp32::PollEvents()
         }
     } while (ev);
 
-    // The NimBLE host runs here, on the caller's thread, so it must be polled
-    return 20ms;
+    // The NimBLE host runs here, on the caller's thread, so it's polled unless the event queue
+    // hook notifies
+    if (m_event_driven)
+    {
+        return std::nullopt;
+    }
+    return kPollInterval;
 }

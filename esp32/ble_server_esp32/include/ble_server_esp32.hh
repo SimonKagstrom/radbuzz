@@ -122,6 +122,9 @@ private:
     bool m_peer_matched_requested_service {false};
     bool m_peer_reported_to_client {false};
 
+    // Notified by NimBLE when there are events, instead of being polled
+    bool m_event_driven {false};
+
     // Adaptations to the C interface
     uint8_t m_ble_addr_type {0};
     std::vector<struct ble_gatt_svc_def> m_gatt_svc_def;
