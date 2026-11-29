@@ -1,5 +1,6 @@
 #include "simulator_mainwindow.hh"
 
+#include "i_display_properties.hh"
 #include "ui_simulator_mainwindow.h"
 
 GpioHost MainWindow::m_pin_a;

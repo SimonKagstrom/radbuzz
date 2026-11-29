@@ -1,6 +1,7 @@
 #include "navigation_widget.hh"
 
 #include "distance_string.hh"
+#include "i_display_properties.hh"
 #include "ui_style.hh"
 
 #include <array>

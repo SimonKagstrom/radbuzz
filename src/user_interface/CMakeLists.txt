@@ -121,6 +121,7 @@ target_link_libraries(user_interface
 PUBLIC
     application_state
     base_thread
+    display_properties
     image_cache
     lvgl
     input

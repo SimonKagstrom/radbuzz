@@ -9,6 +9,7 @@
 #include "hal/i_gpio.hh"
 #include "hal/i_input.hh"
 #include "hal/i_pm.hh"
+#include "i_display_properties.hh"
 #include "image_cache.hh"
 #include "input.hh"
 #include "menu_screen.hh"

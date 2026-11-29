@@ -1,5 +1,6 @@
 #include "display_qt.hh"
 
+#include "i_display_properties.hh"
 #include "lvgl.h"
 
 #include <QPainter>
