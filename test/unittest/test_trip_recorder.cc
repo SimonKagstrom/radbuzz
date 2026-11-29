@@ -6,6 +6,7 @@
 #include "wgs84_to_osm_point.hh"
 
 #include <format>
+#include <limits>
 #include <nlohmann/json.hpp>
 #include <string>
 #include <vector>
@@ -318,6 +319,41 @@ TEST_CASE_FIXTURE(Fixture, "fixes without a new GPS time are skipped")
     auto json = JsonLines(TripPath(kUtc));
     REQUIRE(json.size() == 2);
     CHECK(json[0]["speed"] == 30.0);
+}
+
+TEST_CASE_FIXTURE(Fixture, "numbers are formatted with a fixed number of decimals")
+{
+    constexpr uint32_t kSmallUtc = 0x1234;
+
+    FixAt(kSmallUtc, {-0.5, 0}, 0);
+    // Rounding which carries into the integer part, and a tiny negative which rounds to zero
+    FixAt(kSmallUtc + 1, {0.9999996, -0.0000004}, 29.96);
+    FixAt(kSmallUtc + 2, {1, 2}, std::numeric_limits<float>::quiet_NaN());
+    Stop();
+
+    THEN("the file name is zero-padded")
+    {
+        CHECK(filesystem.ListDirectory("trips/current") ==
+              std::vector<Filesystem::DirectoryEntry> {{"00001234.jsl", false}});
+    }
+
+    THEN("values are rounded, keeping the sign of negative values above -1")
+    {
+        auto lines = Lines(TripPath(kSmallUtc));
+        REQUIRE(lines.size() == 3);
+        CHECK(lines[0] == R"({"utc":4660,"lat":-0.500000,"lon":0.000000,)"
+                          R"("speed":0.0,"power":0,"soc":0})");
+        CHECK(lines[1] == R"({"utc":4661,"lat":1.000000,"lon":0.000000,)"
+                          R"("speed":30.0,"power":0,"soc":0})");
+    }
+
+    THEN("a value which isn't finite is written as null, so that the line is still valid JSON")
+    {
+        auto json = JsonLines(TripPath(kSmallUtc));
+        REQUIRE(json.size() == 3);
+        CHECK(json[2]["speed"].is_null());
+        CHECK(json[2]["lat"] == 1.0);
+    }
 }
 
 TEST_CASE_FIXTURE(Fixture, "demo trips are recorded separately")

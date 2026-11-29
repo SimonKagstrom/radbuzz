@@ -14,7 +14,13 @@ constexpr auto kTxCharacteristicUuid = "6e400003-b5a3-f393-e0a9-e50e24dcca9e";
 class GadgetBridgeTransport
 {
 public:
-    GadgetBridgeTransport(hal::IBleServer& server, GadgetBridgeProtocol& protocol);
+    /**
+     * @param max_line_length the longest line from the phone, which bounds the memory used
+     * for receiving and parsing it. Gadgetbridge notifications can be long
+     */
+    GadgetBridgeTransport(hal::IBleServer& server,
+                          GadgetBridgeProtocol& protocol,
+                          size_t max_line_length = LineCollector::kDefaultMaxLineLength);
 
 private:
     void OnData(std::span<const uint8_t> data);

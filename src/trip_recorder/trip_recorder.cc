@@ -1,13 +1,53 @@
 #include "trip_recorder.hh"
 
+#include <algorithm>
+#include <array>
+#include <charconv>
+#include <cmath>
 #include <cstdio>
-#include <format>
+
+// No std::format here: with floats, it links ~150 KB of float formatting and locale code
 
 namespace
 {
 
 // More than a line, so that a full buffer doesn't need to grow
 constexpr auto kMaxLineSize = 256uz;
+
+constexpr auto kPowersOfTen = std::array<int64_t, 7> {1, 10, 100, 1000, 10000, 100000, 1000000};
+
+void
+AppendInteger(std::string& out, std::integral auto value, int base = 10, int width = 0)
+{
+    std::array<char, 24> buf;
+    auto [end, ec] = std::to_chars(buf.data(), buf.data() + buf.size(), value, base);
+
+    out.append(std::max(0, width - static_cast<int>(end - buf.data())), '0');
+    out.append(buf.data(), end);
+}
+
+// Like std::format("{:.Nf}"), or null (which is valid JSON, unlike nan) if not finite
+void
+AppendFixed(std::string& out, double value, int decimals)
+{
+    if (!std::isfinite(value))
+    {
+        out += "null";
+        return;
+    }
+
+    const auto scale = kPowersOfTen[decimals];
+    auto scaled = std::llround(value * scale);
+    if (scaled < 0)
+    {
+        out += '-';
+        scaled = -scaled;
+    }
+
+    AppendInteger(out, scaled / scale);
+    out += '.';
+    AppendInteger(out, scaled % scale, 10, decimals);
+}
 
 } // namespace
 
@@ -27,7 +67,7 @@ TripRecorder::TripRecorder(ApplicationState& state,
 std::string
 TripRecorder::Directory(std::string_view root, std::string_view directory)
 {
-    return std::format("{}/{}", root, directory);
+    return std::string(root) + "/" + std::string(directory);
 }
 
 void
@@ -43,8 +83,7 @@ TripRecorder::OnStartup()
             continue;
         }
 
-        if (m_filesystem.Move(std::format("{}/{}", current, entry.name),
-                              std::format("{}/{}", raw, entry.name)))
+        if (m_filesystem.Move(Directory(current, entry.name), Directory(raw, entry.name)))
         {
             m_post_office.Send<MSG::new_recorded_trip>();
         }
@@ -59,7 +98,7 @@ TripRecorder::OnStartup()
     for (const auto& entry : m_filesystem.ListDirectory(demo_current))
     {
         if (!entry.is_directory &&
-            !m_filesystem.Remove(std::format("{}/{}", demo_current, entry.name)))
+            !m_filesystem.Remove(Directory(demo_current, entry.name)))
         {
             printf("TripRecorder: can't remove demo trip %s\n", entry.name.c_str());
         }
@@ -131,18 +170,25 @@ TripRecorder::Record(const GpsData& data)
     {
         // Demo mode changes send a trip reset, so the whole trip is in the same mode
         m_root = m_state.Get<AS::demo_mode>() ? kDemoRoot : kTripsRoot;
-        m_filename = std::format("{:08x}.jsl", utc);
+        m_filename.clear();
+        AppendInteger(m_filename, utc, 16, 8);
+        m_filename += ".jsl";
     }
 
-    std::format_to(std::back_inserter(m_buffer),
-                   R"({{"utc":{},"lat":{:.6f},"lon":{:.6f},"speed":{:.1f},"power":{},"soc":{}}})"
-                   "\n",
-                   utc,
-                   data.position.latitude,
-                   data.position.longitude,
-                   data.speed,
-                   m_state.Get<AS::current_power_w>(),
-                   m_state.Get<AS::battery_soc>());
+    // E.g., {"utc":1774269319,"lat":59.329300,"lon":18.068600,"speed":30.0,"power":-1234,"soc":76}
+    m_buffer += R"({"utc":)";
+    AppendInteger(m_buffer, utc);
+    m_buffer += R"(,"lat":)";
+    AppendFixed(m_buffer, data.position.latitude, 6);
+    m_buffer += R"(,"lon":)";
+    AppendFixed(m_buffer, data.position.longitude, 6);
+    m_buffer += R"(,"speed":)";
+    AppendFixed(m_buffer, data.speed, 1);
+    m_buffer += R"(,"power":)";
+    AppendInteger(m_buffer, m_state.Get<AS::current_power_w>());
+    m_buffer += R"(,"soc":)";
+    AppendInteger(m_buffer, m_state.Get<AS::battery_soc>());
+    m_buffer += "}\n";
 
     if (m_buffer.size() >= kBufferSize)
     {
@@ -173,5 +219,5 @@ TripRecorder::Flush()
 std::string
 TripRecorder::PathIn(std::string_view directory) const
 {
-    return std::format("{}/{}/{}", m_root, directory, m_filename);
+    return Directory(Directory(m_root, directory), m_filename);
 }

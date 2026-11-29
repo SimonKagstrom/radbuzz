@@ -455,17 +455,15 @@ GadgetBridgeProtocol::PushLine(std::string_view line)
         return;
     }
 
-    auto json = ParseLine(line);
+    // The raw line, since printing the parsed JSON would need another copy of it
+    printf("GB: %.*s\n", static_cast<int>(line.size()), line.data());
 
+    auto json = ParseLine(line);
     if (!json)
     {
-        printf("GB: ignoring line: %.*s\n", static_cast<int>(line.size()), line.data());
+        printf("GB: ignoring the line\n");
         return;
     }
-
-    // Replace invalid UTF-8, since dump() would otherwise throw (i.e., abort)
-    auto str = json->dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
-    printf("GB: %s\n", str.c_str());
 
     // Type
     if (!json->contains("t"))

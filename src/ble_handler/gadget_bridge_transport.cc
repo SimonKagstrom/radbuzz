@@ -1,9 +1,11 @@
 #include "gadget_bridge_transport.hh"
 
 GadgetBridgeTransport::GadgetBridgeTransport(hal::IBleServer& server,
-                                             GadgetBridgeProtocol& protocol)
+                                             GadgetBridgeProtocol& protocol,
+                                             size_t max_line_length)
     : m_server(server)
     , m_protocol(protocol)
+    , m_line_collector(max_line_length)
 {
     m_server.SetServiceUuid128(hal::detail::StringToUuid128(kServiceUuid));
     m_server.AddWriteGattCharacteristics(hal::detail::StringToUuid128(kRxCharacteristicUuid),
