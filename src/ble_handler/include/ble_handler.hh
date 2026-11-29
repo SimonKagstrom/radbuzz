@@ -7,13 +7,8 @@
 #include "gadget_bridge_transport.hh"
 #include "hal/i_ble_client.hh"
 #include "hal/i_ble_server.hh"
-#include "image_cache.hh"
 #include "messages.hh"
 #include "post_office.hh"
-
-constexpr auto kImageWidth = 64;
-constexpr auto kImageHeight = 62;
-constexpr auto kImageByteSize = (kImageWidth * kImageHeight) / 8;
 
 class BleHandler : public os::BaseThread
 {
@@ -22,8 +17,7 @@ public:
     BleHandler(hal::IBleServer& server,
                hal::IBleClient& client,
                ApplicationState& state,
-               PostOffice<MSG::AllMessages>& post_office,
-               ImageCache& cache);
+               PostOffice<MSG::AllMessages>& post_office);
 
 private:
     // From BaseThread
@@ -35,7 +29,6 @@ private:
     hal::IBleServer& m_server;
     ApplicationState& m_state;
     PostOffice<MSG::AllMessages>& m_post_office;
-    ImageCache& m_image_cache;
 
     ListenerCookie m_connection_listener;
 

@@ -97,9 +97,8 @@ public:
     BleServerStub srv;
     ApplicationState state;
     PostOffice<MSG::AllMessages> post_office;
-    ImageCache cache;
 
-    BleHandler ble {srv, srv, state, post_office, cache};
+    BleHandler ble {srv, srv, state, post_office};
 };
 
 } // namespace

@@ -30,13 +30,12 @@ PUBLIC
 target_link_libraries(ble_handler
 PUBLIC
     base_thread
-    image_cache
     application_state
     nlohmann_json::nlohmann_json
     post_office
     radbuzz_messages
     king_shark_packet_protocol_state_machine
-PRIVATE
+    # The hal/ interfaces, used in the headers
     radbuzz_interface
 )
 

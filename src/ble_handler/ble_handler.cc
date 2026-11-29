@@ -3,12 +3,10 @@
 BleHandler::BleHandler(hal::IBleServer& server,
                        hal::IBleClient& client,
                        ApplicationState& state,
-                       PostOffice<MSG::AllMessages>& post_office,
-                       ImageCache& cache)
+                       PostOffice<MSG::AllMessages>& post_office)
     : m_server(server)
     , m_state(state)
     , m_post_office(post_office)
-    , m_image_cache(cache)
     , m_gadget_bridge_transport(server, m_gadget_bridge_protocol)
 {
     m_king_shark_handler = std::make_unique<BleKingSharkHandler>(*this, client);

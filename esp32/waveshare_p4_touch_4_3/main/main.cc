@@ -547,8 +547,8 @@ app_main(void)
     auto app_simulator = std::make_unique<AppSimulator>(application_state, post_office);
     auto wifi_handler =
         std::make_unique<WifiHandler>(application_state, post_office, *filesystem, *wifi_client);
-    auto ble_handler = std::make_unique<BleHandler>(
-        *ble_server, *ble_server, application_state, post_office, *image_cache);
+    auto ble_handler =
+        std::make_unique<BleHandler>(*ble_server, *ble_server, application_state, post_office);
 
 
     //  buzz_handler->Start("buzz_handler", 8192);
