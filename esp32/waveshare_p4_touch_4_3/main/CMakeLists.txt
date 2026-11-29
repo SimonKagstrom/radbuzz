@@ -49,12 +49,14 @@ target_link_libraries(${COMPONENT_TARGET}
     httpd_ota_updater_esp32
     backlight_ledc_esp32
     blitter_esp32
-    ble_handler
+    ble_connection
     ble_server_esp32
     brightness_controller
     button_debouncer
     can_esp32
     clock_handler
+    gadget_bridge
+    king_shark_bms
     vesc_can_bus_handler
     rotary_encoder
     gpio_esp32

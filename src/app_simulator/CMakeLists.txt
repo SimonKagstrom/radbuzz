@@ -15,5 +15,5 @@ PUBLIC
     bresenham
     radbuzz_messages
 PRIVATE
-    ble_handler
+    gadget_bridge
 )

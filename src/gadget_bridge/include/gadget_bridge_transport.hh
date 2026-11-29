@@ -15,17 +15,23 @@ class GadgetBridgeTransport
 {
 public:
     /**
+     * @param notifier notified when data has arrived, to be handled with Poll
      * @param max_line_length the longest line from the phone, which bounds the memory used
      * for receiving and parsing it. Gadgetbridge notifications can be long
      */
     GadgetBridgeTransport(hal::IBleServer& server,
                           GadgetBridgeProtocol& protocol,
+                          IEventNotifier& notifier,
                           size_t max_line_length = LineCollector::kDefaultMaxLineLength);
+
+    /// Pass the received lines to the protocol
+    void Poll();
 
 private:
     void OnData(std::span<const uint8_t> data);
 
     hal::IBleServer& m_server;
     GadgetBridgeProtocol& m_protocol;
+    IEventNotifier& m_notifier;
     LineCollector m_line_collector;
 };

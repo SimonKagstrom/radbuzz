@@ -49,12 +49,14 @@ add_executable(unittest_radbuzz
     main.cc
     test_app_simulator.cc
     test_application_state.cc
-    test_ble_handler.cc
+    test_ble_connection.cc
     test_buzz_handler.cc
     test_clock_string.cc
     test_distance_string.cc
     test_double_tap_detector.cc
+    test_gadget_bridge.cc
     test_gps_reader.cc
+    test_king_shark_bms.cc
     test_king_shark_packet_protocol.cc
     test_speedometer_handler.cc
     test_storage.cc
@@ -79,8 +81,10 @@ PRIVATE
 target_link_libraries(unittest_radbuzz
     app_simulator
     application_state
-    ble_handler_private
+    ble_connection
     buzz_handler
+    gadget_bridge
+    king_shark_bms
     mock_filesystem
     os_unittest
     gps_reader

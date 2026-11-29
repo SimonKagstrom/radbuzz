@@ -1,6 +1,5 @@
 #include "app_simulator.hh"
 
-#include "ble_handler.hh"
 #include "gadget_bridge_protocol.hh"
 
 #include <algorithm>

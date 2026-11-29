@@ -247,6 +247,12 @@ GadgetBridgeProtocol::Poll()
           {
               Send({{"t", "status"}, {"bat", co.Get<AS::battery_soc>()}});
           }
+          else
+          {
+              // The phone can't end the navigation anymore
+              m_navigation_active_timer = nullptr;
+              m_state.Set<AS::navigation::active>(false);
+          }
       }).OnNewValue<AS::battery_soc>([this, &co](auto soc) {
         if (co.Get<AS::bluetooth_connected>())
         {

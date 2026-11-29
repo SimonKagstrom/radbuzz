@@ -141,6 +141,10 @@ TEST_CASE_FIXTURE(Fixture, "Consecutive king shark packets can be received")
 
     d = p.Poll();
     REQUIRE(std::ranges::equal(*d, PacketData({0x19, 0x01, 0x01})));
+
+    // So that polling in a loop ends
+    REQUIRE(p.Poll() == std::nullopt);
+    REQUIRE(p.Poll() == std::nullopt);
 }
 
 

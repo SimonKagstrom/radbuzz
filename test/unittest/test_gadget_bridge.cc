@@ -1,109 +1,36 @@
-#include "ble_handler.hh"
+#include "ble_connection.hh"
+#include "ble_server_stub.hh"
+#include "gadget_bridge.hh"
+#include "job_pool_thread.hh"
 #include "line_collector.hh"
 #include "mock_event_notifier.hh"
 #include "test.hh"
 #include "thread_fixture.hh"
 
-#include <map>
-
 namespace
 {
-
-class BleServerStub : public hal::IBleServer, public hal::IBleClient
-{
-public:
-    void Inject(auto uuid, const std::string& data)
-    {
-        Inject(uuid, {reinterpret_cast<const uint8_t*>(data.data()), data.size()});
-    }
-
-    void Inject(auto uuid, std::span<const uint8_t> data)
-    {
-        auto uuid128 = hal::detail::StringToUuid128(uuid);
-        REQUIRE(m_uuid_cb.find(uuid128[0]) != m_uuid_cb.end());
-
-        m_uuid_cb[uuid128[0]](data);
-    }
-
-private:
-    ListenerCookie AttachConnectionListener(std::function<void(bool connected)> cb)
-    {
-        // TODO: Actually implement
-        return {};
-    }
-
-
-    void SetServiceUuid128(std::span<const uint8_t, 16> service_uuid) final
-    {
-    }
-
-    void AddWriteGattCharacteristics(std::span<const uint8_t, 16> uuid,
-                                     std::function<void(std::span<const uint8_t>)> data) final
-    {
-        // For now assume they are unique
-        REQUIRE(m_uuid_cb.find(uuid[0]) == m_uuid_cb.end());
-        m_uuid_cb[uuid[0]] = data;
-    }
-
-    void AddNotifyGattCharacteristics(std::span<const uint8_t, 16> uuid) final
-    {
-    }
-
-    bool Notify(std::span<const uint8_t, 16> uuid, std::span<const uint8_t> data) final
-    {
-        notified[uuid[0]] += std::string(reinterpret_cast<const char*>(data.data()), data.size());
-        return true;
-    }
-
-    void Start(IEventNotifier& event_notifier) final
-    {
-        notifier = &event_notifier;
-    }
-
-    std::optional<milliseconds> PollEvents() final
-    {
-        polls++;
-        return poll_interval;
-    }
-
-    void
-    ScanForService(hal::Uuid128Span service_uuid,
-                   const ScanFilter& filter,
-                   const std::function<void(std::unique_ptr<hal::IBleClient::IPeer>)>& cb) final
-    {
-        // Not relevant for now
-    }
-
-    std::map<uint8_t, std::function<void(std::span<const uint8_t>)>> m_uuid_cb;
-
-public:
-    std::map<uint8_t, std::string> notified;
-
-    // Polling isn't needed by default
-    std::optional<milliseconds> poll_interval;
-    unsigned polls {0};
-    IEventNotifier* notifier {nullptr};
-};
-
 
 class Fixture : public ThreadFixture
 {
 public:
     Fixture()
     {
-        SetThread(&ble);
+        // Like on target: the connection first, since it starts the server
+        ble_pool.AttachPooledThread(std::make_unique<BleConnection>(srv, state));
+        ble_pool.AttachPooledThread(std::make_unique<GadgetBridge>(srv, state, post_office));
+        SetThread(&ble_pool);
     }
 
     BleServerStub srv;
     ApplicationState state;
     PostOffice<MSG::AllMessages> post_office;
 
-    BleHandler ble {srv, srv, state, post_office};
+    JobPoolThread ble_pool;
 };
 
 } // namespace
 
-TEST_SUITE_BEGIN("ble_handler");
+TEST_SUITE_BEGIN("gadget_bridge");
 
 TEST_CASE("the line collector splits data into lines")
 {
@@ -461,70 +388,17 @@ TEST_CASE("gadgetbridge distances are rounded to avoid flicker")
     }
 }
 
-TEST_CASE_FIXTURE(Fixture, "the BLE handler accepts data on the UART characteristic")
+TEST_CASE_FIXTURE(Fixture, "data is accepted on the UART characteristic")
 {
-    ble.Start("ble");
+    ble_pool.Start("ble");
 
     srv.Inject(kRxCharacteristicUuid, "\x10GB({\"t\":\"notify\"})\n");
     DoRunLoop();
 }
 
-TEST_CASE_FIXTURE(Fixture, "the BLE server is polled only if it needs it")
+TEST_CASE_FIXTURE(Fixture, "GPS status requests from Gadgetbridge are replied to")
 {
-    GIVEN("a server which needs polling")
-    {
-        srv.poll_interval = 20ms;
-        ble.Start("ble");
-        RunLoopWhileReady();
-
-        WHEN("time passes")
-        {
-            const auto polls = srv.polls;
-            AdvanceTimeAndRunLoop(200ms);
-
-            THEN("it's polled periodically")
-            {
-                CHECK(srv.polls - polls >= 10);
-            }
-        }
-    }
-
-    GIVEN("a server which notifies instead")
-    {
-        ble.Start("ble");
-        // Past the startup timers
-        AdvanceTimeAndRunLoop(2s);
-        REQUIRE(srv.notifier);
-
-        WHEN("time passes")
-        {
-            const auto polls = srv.polls;
-            AdvanceTimeAndRunLoop(10s);
-
-            THEN("it isn't polled, and the thread doesn't wake up")
-            {
-                CHECK(srv.polls == polls);
-                CHECK(NextWakeupTime() == std::nullopt);
-            }
-        }
-
-        WHEN("the server notifies")
-        {
-            const auto polls = srv.polls;
-            srv.notifier->Notify();
-            RunLoopWhileReady();
-
-            THEN("the events are handled")
-            {
-                CHECK(srv.polls == polls + 1);
-            }
-        }
-    }
-}
-
-TEST_CASE_FIXTURE(Fixture, "the BLE handler replies to GPS status requests")
-{
-    ble.Start("ble");
+    ble_pool.Start("ble");
 
     srv.Inject(kRxCharacteristicUuid, "\x10GB({\"t\":\"is_gps_active\"})\n");
     DoRunLoop();
@@ -533,7 +407,7 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler replies to GPS status requests")
     REQUIRE(srv.notified[tx[0]] == "{\"status\":false,\"t\":\"gps_power\"}\r\n");
 }
 
-TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards call events from Gadgetbridge")
+TEST_CASE_FIXTURE(Fixture, "call events from Gadgetbridge are forwarded")
 {
     NullEventNotifier notifier;
     auto mailbox =
@@ -549,7 +423,7 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards call events from Gadgetbrid
             .On<MSG::call_started>([&started]() { started++; });
     };
 
-    ble.Start("ble");
+    ble_pool.Start("ble");
 
     WHEN("an incoming call is received")
     {
@@ -642,9 +516,9 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards call events from Gadgetbrid
     }
 }
 
-TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards navigation from Gadgetbridge")
+TEST_CASE_FIXTURE(Fixture, "navigation from Gadgetbridge is forwarded")
 {
-    ble.Start("ble");
+    ble_pool.Start("ble");
 
     WHEN("a navigation instruction is received")
     {
@@ -671,6 +545,34 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards navigation from Gadgetbridg
                 CHECK(state.Get<AS::navigation::active>() == false);
             }
         }
+
+        AND_WHEN("no more instructions arrive for a while")
+        {
+            AdvanceTimeAndRunLoop(59s);
+            REQUIRE(state.Get<AS::navigation::active>() == true);
+
+            AdvanceTimeAndRunLoop(2s);
+
+            THEN("navigation is no longer active")
+            {
+                CHECK(state.Get<AS::navigation::active>() == false);
+            }
+        }
+
+        AND_WHEN("the phone disconnects")
+        {
+            srv.SetConnected(true);
+            RunLoopWhileReady();
+            REQUIRE(state.Get<AS::navigation::active>() == true);
+
+            srv.SetConnected(false);
+            RunLoopWhileReady();
+
+            THEN("navigation is no longer active, since the phone can't end it")
+            {
+                CHECK(state.Get<AS::navigation::active>() == false);
+            }
+        }
     }
 
     WHEN("a navigation instruction with broken field types is received")
@@ -690,7 +592,7 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards navigation from Gadgetbridg
     }
 }
 
-TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards notifications from Gadgetbridge")
+TEST_CASE_FIXTURE(Fixture, "notifications from Gadgetbridge are forwarded")
 {
     NullEventNotifier notifier;
     auto mailbox = post_office.Subscribe<MSG::message, MSG::dismiss_message>(notifier);
@@ -703,7 +605,7 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards notifications from Gadgetbr
             .On<MSG::dismiss_message>([&dismissed](auto msg) { dismissed.push_back(*msg); });
     };
 
-    ble.Start("ble");
+    ble_pool.Start("ble");
 
     WHEN("a notification is received")
     {
@@ -785,9 +687,9 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards notifications from Gadgetbr
     }
 }
 
-TEST_CASE_FIXTURE(Fixture, "the BLE handler sends the battery state of charge to Gadgetbridge")
+TEST_CASE_FIXTURE(Fixture, "the battery state of charge is sent to Gadgetbridge")
 {
-    ble.Start("ble");
+    ble_pool.Start("ble");
     auto tx = hal::detail::StringToUuid128(kTxCharacteristicUuid);
 
     WHEN("the state of charge changes while disconnected")
@@ -900,7 +802,7 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler sends the battery state of charge to
     }
 }
 
-TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards the time from Gadgetbridge")
+TEST_CASE_FIXTURE(Fixture, "the time from Gadgetbridge is forwarded")
 {
     NullEventNotifier notifier;
     auto mailbox = post_office.Subscribe<MSG::network_time>(notifier);
@@ -910,7 +812,7 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards the time from Gadgetbridge"
         mailbox->Collect().On<MSG::network_time>([&times](auto time) { times.push_back(*time); });
     };
 
-    ble.Start("ble");
+    ble_pool.Start("ble");
 
     WHEN("the phone sends the time")
     {
@@ -941,9 +843,9 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler forwards the time from Gadgetbridge"
     }
 }
 
-TEST_CASE_FIXTURE(Fixture, "the BLE handler sends message dismissals to Gadgetbridge")
+TEST_CASE_FIXTURE(Fixture, "message dismissals are sent to Gadgetbridge")
 {
-    ble.Start("ble");
+    ble_pool.Start("ble");
     auto tx = hal::detail::StringToUuid128(kTxCharacteristicUuid);
 
     WHEN("a message is dismissed by the user")
@@ -970,9 +872,9 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler sends message dismissals to Gadgetbr
     }
 }
 
-TEST_CASE_FIXTURE(Fixture, "the BLE handler sends call control to Gadgetbridge")
+TEST_CASE_FIXTURE(Fixture, "call control is sent to Gadgetbridge")
 {
-    ble.Start("ble");
+    ble_pool.Start("ble");
     auto tx = hal::detail::StringToUuid128(kTxCharacteristicUuid);
 
     WHEN("the call is answered")

@@ -57,10 +57,12 @@ target_link_libraries(radbuzz_qt
     app_simulator
     user_interface
     blitter_host
-    ble_handler
+    ble_connection
     ble_server_host
     ble_server_qt
     brightness_controller
+    gadget_bridge
+    king_shark_bms
     lvgl
     opportunistic_semaphore
     gpio_host

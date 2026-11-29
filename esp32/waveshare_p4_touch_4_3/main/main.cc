@@ -1,6 +1,6 @@
 #include "app_simulator.hh"
 #include "backlight_ledc_esp32.hh"
-#include "ble_handler.hh"
+#include "ble_connection.hh"
 #include "ble_server_esp32.hh"
 #include "blitter_esp32.hh"
 #include "brightness_controller.hh"
@@ -9,6 +9,7 @@
 #include "can_esp32.hh"
 #include "clock_handler.hh"
 #include "filesystem.hh"
+#include "gadget_bridge.hh"
 #include "gpio_esp32.hh"
 #include "gps_reader.hh"
 #include "httpd_ota_updater_esp32.hh"
@@ -16,6 +17,7 @@
 #include "image_cache.hh"
 #include "input.hh"
 #include "job_pool_thread.hh"
+#include "king_shark_bms.hh"
 #include "nvm_esp32.hh"
 #include "ota_updater.hh"
 #include "pm_esp32.hh"
@@ -547,13 +549,18 @@ app_main(void)
     auto app_simulator = std::make_unique<AppSimulator>(application_state, post_office);
     auto wifi_handler =
         std::make_unique<WifiHandler>(application_state, post_office, *filesystem, *wifi_client);
-    auto ble_handler =
-        std::make_unique<BleHandler>(*ble_server, *ble_server, application_state, post_office);
+    // All BLE handling in the same context, where the NimBLE host also runs. The connection
+    // first, since it starts the server
+    auto ble_pool = std::make_unique<JobPoolThread>();
+    ble_pool->AttachPooledThread(std::make_unique<BleConnection>(*ble_server, application_state));
+    ble_pool->AttachPooledThread(
+        std::make_unique<GadgetBridge>(*ble_server, application_state, post_office));
+    ble_pool->AttachPooledThread(std::make_unique<KingSharkBms>(application_state, *ble_server));
 
 
     //  buzz_handler->Start("buzz_handler", 8192);
     vesc_can_bus_handler->Start("vesc_can_bus_handler", 4096);
-    ble_handler->Start("ble_server", 8192);
+    ble_pool->Start("ble", 8192);
     wifi_handler->Start("wifi_handler", 8192);
     //speedometer_handler->Start("speedometer_handler");
 

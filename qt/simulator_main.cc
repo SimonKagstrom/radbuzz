@@ -1,6 +1,6 @@
 #include "app_simulator.hh"
 #include "ble_client_host.hh"
-#include "ble_handler.hh"
+#include "ble_connection.hh"
 #include "ble_server_host.hh"
 #include "ble_server_qt.hh"
 #include "blitter_host.hh"
@@ -8,10 +8,12 @@
 #include "buzz_handler.hh"
 #include "clock_handler.hh"
 #include "filesystem.hh"
+#include "gadget_bridge.hh"
 #include "gps_reader.hh"
 #include "https_client.hh"
 #include "input.hh"
 #include "job_pool_thread.hh"
+#include "king_shark_bms.hh"
 #include "nvm_host.hh"
 #include "opportunistic_scheduler.hh"
 #include "ota_updater.hh"
@@ -121,8 +123,12 @@ main(int argc, char* argv[])
         application_state, post_office, *filesystem, *traccar_https_client);
     auto tile_cache = std::make_unique<TileCache>(
         application_state, post_office, pm->CreateFullPowerLock(), *filesystem, *https_client);
-    auto ble_handler =
-        std::make_unique<BleHandler>(*ble_server, *ble_client, application_state, post_office);
+    // All BLE handling in the same context. The connection first, since it starts the server
+    auto ble_pool = std::make_unique<JobPoolThread>();
+    ble_pool->AttachPooledThread(std::make_unique<BleConnection>(*ble_server, application_state));
+    ble_pool->AttachPooledThread(
+        std::make_unique<GadgetBridge>(*ble_server, application_state, post_office));
+    ble_pool->AttachPooledThread(std::make_unique<KingSharkBms>(application_state, *ble_client));
     auto buzz_handler = std::make_unique<BuzzHandler>(
         window.GetLeftBuzzer(), window.GetRightBuzzer(), application_state);
     auto temperature_monitor = std::make_unique<TemperatureMonitor>(application_state);
@@ -148,7 +154,7 @@ main(int argc, char* argv[])
 
     wifi_handler->Start("wifi_handler");
     input->Start("input");
-    ble_handler->Start("ble_handler");
+    ble_pool->Start("ble");
     buzz_handler->Start("buzz_handler");
     tile_cache->Start("tile_cache");
     user_interface->Start("user_interface");
