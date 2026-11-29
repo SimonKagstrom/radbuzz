@@ -62,7 +62,7 @@ target_link_libraries(${COMPONENT_TARGET}
     uart_gps_esp32
     stepper_motor_esp32
     nvm_esp32
-    os_esp32
+    os_implementation
     pm_esp32
     touch_esp32
     input

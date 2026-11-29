@@ -19,7 +19,7 @@ target_link_libraries(${COMPONENT_TARGET}
     uart_gps_esp32
     i2c_gps_esp32
     nvm_esp32
-    os_esp32
+    os_implementation
     pm_esp32
     st7701_display_esp32
     uart_esp32

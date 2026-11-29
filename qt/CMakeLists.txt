@@ -33,7 +33,7 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
 # ETL is via FetchContent
 
 add_subdirectory(.. radbuzz)
-add_subdirectory(../external/libmaelir/qt libradbuzz_qt)
+add_subdirectory(../external/libmaelir/ports/qt libradbuzz_qt)
 add_subdirectory(wifi_client_host)
 add_subdirectory(ble_server_qt)
 
@@ -53,7 +53,7 @@ add_executable(radbuzz_qt
 
 target_link_libraries(radbuzz_qt
     display_qt
-    os_qt
+    os_implementation
     app_simulator
     user_interface
     blitter_host
