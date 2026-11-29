@@ -3,11 +3,6 @@ cpp_includes:
   - "tile_constants.hh"
 
 application_state:
-  navigation:
-    active: false
-    turn_symbol: TurnSymbol::kNone
-    distance_to_next: 0
-    next_street: ""
   connected_wifi_ssid: ""
   is_moving: false
   can_bus_active: false
@@ -15,7 +10,6 @@ application_state:
   controller_temperature: 0
   motor_temperature: 0
   battery_millivolts: 0
-  battery_soc: 0
   # Also used when not stored in the NVM
   configuration:
     home_position: {}
@@ -56,7 +50,6 @@ application_state:
   wh_regenerated: 0
   odometer: 0
   pixel_position: {}
-  call_ongoing: false
   trip:
     distance: 0
     duration: 0s
