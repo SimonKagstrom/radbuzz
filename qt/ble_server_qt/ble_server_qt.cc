@@ -106,14 +106,17 @@ BleServerQt::Notify(hal::Uuid128Span uuid, std::span<const uint8_t> data)
 }
 
 void
-BleServerQt::Start()
+BleServerQt::Start(IEventNotifier& notifier)
 {
+    // Before the setup, which is what produces events
+    m_notifier = &notifier;
+
     // Called from the BLE handler thread, but Qt Bluetooth must be setup in the GUI thread
     QMetaObject::invokeMethod(
         this, [this]() { RequestPermissionAndSetup(); }, Qt::QueuedConnection);
 }
 
-void
+std::optional<milliseconds>
 BleServerQt::PollEvents()
 {
     std::deque<Event> events;
@@ -139,6 +142,9 @@ BleServerQt::PollEvents()
             }
         }
     }
+
+    // PushEvent notifies instead
+    return std::nullopt;
 }
 
 void
@@ -261,7 +267,14 @@ BleServerQt::SendNotification(const QBluetoothUuid& uuid, const QByteArray& data
 void
 BleServerQt::PushEvent(Event event)
 {
-    std::scoped_lock lock(m_event_mutex);
+    {
+        std::scoped_lock lock(m_event_mutex);
 
-    m_events.push_back(std::move(event));
+        m_events.push_back(std::move(event));
+    }
+
+    if (auto notifier = m_notifier.load())
+    {
+        notifier->Notify();
+    }
 }

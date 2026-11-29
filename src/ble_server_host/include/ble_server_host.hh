@@ -18,8 +18,8 @@ private:
 
     bool Notify(hal::Uuid128Span uuid, std::span<const uint8_t> data) final;
 
-    void Start() final;
-    void PollEvents() final;
+    void Start(IEventNotifier& notifier) final;
+    std::optional<milliseconds> PollEvents() final;
 
     std::function<void(bool)> m_connection_listener {[](auto) {}};
 };

@@ -31,12 +31,14 @@ BleServerHost::Notify(hal::Uuid128Span uuid, std::span<const uint8_t> data)
 }
 
 void
-BleServerHost::Start()
+BleServerHost::Start(IEventNotifier& notifier)
 {
     m_connection_listener(true);
 }
 
-void
+std::optional<milliseconds>
 BleServerHost::PollEvents()
 {
+    // Nothing happens, so no need to poll
+    return std::nullopt;
 }

@@ -16,7 +16,8 @@
 /// A BLE peripheral using Qt Bluetooth.
 ///
 /// The Qt objects live in the GUI thread, while the IBleServer interface is used from the
-/// BLE handler thread. Incoming data is therefore queued, and delivered in PollEvents().
+/// BLE handler thread. Incoming data is therefore queued, the BLE handler thread notified, and
+/// the data delivered in PollEvents().
 class BleServerQt : public QObject, public hal::IBleServer
 {
 public:
@@ -34,8 +35,8 @@ public:
 
     bool Notify(hal::Uuid128Span uuid, std::span<const uint8_t> data) final;
 
-    void Start() final;
-    void PollEvents() final;
+    void Start(IEventNotifier& notifier) final;
+    std::optional<milliseconds> PollEvents() final;
 
 private:
     struct WriteCharacteristic
@@ -68,6 +69,8 @@ private:
     QLowEnergyService* m_service {nullptr};
 
     std::atomic_bool m_connected {false};
+    // Set from the BLE handler thread, used from the GUI thread
+    std::atomic<IEventNotifier*> m_notifier {nullptr};
     std::mutex m_event_mutex;
     std::deque<Event> m_events;
 

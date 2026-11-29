@@ -55,12 +55,15 @@ private:
         return true;
     }
 
-    void Start() final
+    void Start(IEventNotifier& event_notifier) final
     {
+        notifier = &event_notifier;
     }
 
-    void PollEvents() final
+    std::optional<milliseconds> PollEvents() final
     {
+        polls++;
+        return poll_interval;
     }
 
     void
@@ -75,6 +78,11 @@ private:
 
 public:
     std::map<uint8_t, std::string> notified;
+
+    // Polling isn't needed by default
+    std::optional<milliseconds> poll_interval;
+    unsigned polls {0};
+    IEventNotifier* notifier {nullptr};
 };
 
 
@@ -125,6 +133,54 @@ TEST_CASE("the line collector splits data into lines")
             REQUIRE(collector.Poll() == "first");
             REQUIRE(collector.Poll() == "second");
             REQUIRE(collector.Poll() == std::nullopt);
+        }
+    }
+}
+
+TEST_CASE("the line collector bounds the buffered data")
+{
+    LineCollector collector {8};
+
+    WHEN("a line up to the limit arrives in chunks")
+    {
+        collector.Push("1234");
+        collector.Push("5678\n");
+
+        THEN("it's returned")
+        {
+            REQUIRE(collector.Poll() == "12345678");
+        }
+    }
+
+    WHEN("more than the limit is buffered without a newline")
+    {
+        collector.Push("0123");
+        collector.Push("456789");
+
+        THEN("it's discarded")
+        {
+            REQUIRE(collector.Poll() == std::nullopt);
+
+            AND_WHEN("the rest of the line arrives")
+            {
+                collector.Push("ab\nnext\n");
+
+                THEN("only the rest is returned, which the protocol then ignores as invalid")
+                {
+                    REQUIRE(collector.Poll() == "ab");
+                    REQUIRE(collector.Poll() == "next");
+                }
+            }
+        }
+    }
+
+    WHEN("a longer line arrives in a single chunk, with its newline")
+    {
+        collector.Push("0123456789\n");
+
+        THEN("it's returned, since the limit is for data waiting for a newline")
+        {
+            REQUIRE(collector.Poll() == "0123456789");
         }
     }
 }
@@ -412,6 +468,59 @@ TEST_CASE_FIXTURE(Fixture, "the BLE handler accepts data on the UART characteris
 
     srv.Inject(kRxCharacteristicUuid, "\x10GB({\"t\":\"notify\"})\n");
     DoRunLoop();
+}
+
+TEST_CASE_FIXTURE(Fixture, "the BLE server is polled only if it needs it")
+{
+    GIVEN("a server which needs polling")
+    {
+        srv.poll_interval = 20ms;
+        ble.Start("ble");
+        RunLoopWhileReady();
+
+        WHEN("time passes")
+        {
+            const auto polls = srv.polls;
+            AdvanceTimeAndRunLoop(200ms);
+
+            THEN("it's polled periodically")
+            {
+                CHECK(srv.polls - polls >= 10);
+            }
+        }
+    }
+
+    GIVEN("a server which notifies instead")
+    {
+        ble.Start("ble");
+        // Past the startup timers
+        AdvanceTimeAndRunLoop(2s);
+        REQUIRE(srv.notifier);
+
+        WHEN("time passes")
+        {
+            const auto polls = srv.polls;
+            AdvanceTimeAndRunLoop(10s);
+
+            THEN("it isn't polled, and the thread doesn't wake up")
+            {
+                CHECK(srv.polls == polls);
+                CHECK(NextWakeupTime() == std::nullopt);
+            }
+        }
+
+        WHEN("the server notifies")
+        {
+            const auto polls = srv.polls;
+            srv.notifier->Notify();
+            RunLoopWhileReady();
+
+            THEN("the events are handled")
+            {
+                CHECK(srv.polls == polls + 1);
+            }
+        }
+    }
 }
 
 TEST_CASE_FIXTURE(Fixture, "the BLE handler replies to GPS status requests")

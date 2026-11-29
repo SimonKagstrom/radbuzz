@@ -549,7 +549,7 @@ BleServerEsp32::StartScanForCurrentServiceFilter()
 
 
 void
-BleServerEsp32::Start()
+BleServerEsp32::Start(IEventNotifier& notifier [[maybe_unused]])
 {
     // Setup the characteristics
     for (const auto& c : m_characteristics)
@@ -1268,7 +1268,7 @@ BleServerEsp32::BleGapEvent(struct ble_gap_event* event)
     return 0;
 }
 
-void
+std::optional<milliseconds>
 BleServerEsp32::PollEvents()
 {
     // From https://github.com/espressif/esp-idf/issues/3555#issuecomment-497148594
@@ -1284,4 +1284,7 @@ BleServerEsp32::PollEvents()
             ble_npl_event_run(ev);
         }
     } while (ev);
+
+    // The NimBLE host runs here, on the caller's thread, so it must be polled
+    return 20ms;
 }

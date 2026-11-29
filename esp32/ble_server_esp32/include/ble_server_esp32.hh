@@ -23,9 +23,9 @@ public:
     BleServerEsp32();
     ~BleServerEsp32() final;
 
-    void Start() final;
+    void Start(IEventNotifier& notifier) final;
 
-    void PollEvents() final;
+    std::optional<milliseconds> PollEvents() final;
 
     bool WritePeerCharacteristic(uint16_t conn_handle,
                                  uint16_t value_handle,

@@ -17,12 +17,6 @@ BleHandler::BleHandler(hal::IBleServer& server,
 void
 BleHandler::OnStartup()
 {
-    m_ble_poller = StartTimer(20ms, [this]() {
-        m_server.PollEvents();
-
-        return 20ms;
-    });
-
     m_connection_listener = m_server.AttachConnectionListener([this](bool connected) {
         auto qw = m_state.CheckoutQueuedWriter<AS::bluetooth_connected, AS::navigation::active>();
 
@@ -33,7 +27,10 @@ BleHandler::OnStartup()
         }
     });
 
-    m_server.Start();
+    m_server.Start(GetNotifier());
+
+    // Polled only if the server needs it. Others notify instead (see OnActivation)
+    m_ble_poller = Defer([this]() { return m_server.PollEvents(); });
 
     m_client_startup = StartTimer(1s, [this]() {
         m_king_shark_handler->OnStartup();
@@ -44,6 +41,9 @@ BleHandler::OnStartup()
 std::optional<milliseconds>
 BleHandler::OnActivation()
 {
+    // For servers which notify. Polling servers are handled by the timer
+    m_server.PollEvents();
+
     m_gadget_bridge_protocol.Poll();
     m_king_shark_handler->Update();
 
