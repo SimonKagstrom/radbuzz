@@ -338,7 +338,6 @@ TripLog<Entries>::Reset()
         m_parent.FreeLogEntry(m_pending_log_entry->handle);
     }
 
-    m_log_queue = {};
     m_pending_log_entry.reset();
     m_entry_count = 0;
 }
