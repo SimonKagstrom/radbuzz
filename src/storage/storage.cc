@@ -177,20 +177,18 @@ Storage::LoadFromNvm()
     auto networks = m_nvm.Get<std::string>(kWifiNetworksKey);
     if (networks)
     {
-        auto networks_str_list = SplitString(*networks, "^");
-
         WifiSsidData wifi_data;
-        for (const auto& network : networks_str_list)
+        for (auto network : SplitString(*networks, '^'))
         {
             // Not SplitString, since the password can be empty (or contain '@')
             auto separator = network.find('@');
-            if (separator == std::string::npos)
+            if (separator == std::string_view::npos)
             {
                 continue;
             }
 
-            auto ssid = TrimAtFirstNul(std::string_view(network).substr(0, separator));
-            auto password = TrimAtFirstNul(std::string_view(network).substr(separator + 1));
+            auto ssid = TrimAtFirstNul(network.substr(0, separator));
+            auto password = TrimAtFirstNul(network.substr(separator + 1));
 
             wifi_data.networks.push_back({ssid, password});
         }

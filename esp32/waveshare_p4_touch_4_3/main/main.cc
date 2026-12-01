@@ -52,7 +52,6 @@
 #include <freertos/task.h>
 #include <sd_pwr_ctrl_by_on_chip_ldo.h>
 #include <sdmmc_cmd.h>
-#include <sstream>
 
 namespace
 {
