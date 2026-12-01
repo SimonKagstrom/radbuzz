@@ -1,7 +1,7 @@
 #include "traccar_uploader.hh"
 
 #include "fnv1a_hash.hh"
-#include "json_helpers.hh"
+#include "json_object.hh"
 #include "split_string.hh"
 #include "trip_compactor.hh"
 #include "trip_recorder.hh"
@@ -11,8 +11,6 @@
 #include <cstdio>
 #include <format>
 #include <iterator>
-#include <limits>
-#include <nlohmann/json.hpp>
 #include <span>
 
 namespace
@@ -44,24 +42,11 @@ UrlEncode(std::string_view value)
     return out;
 }
 
-// The UTC of a parsed trip line, or nothing if the line is broken. There are no exceptions on
-// target, so the types are checked before getting a value
+// The UTC of a trip line, or nothing if the line is broken
 std::optional<uint32_t>
-GetUtc(const nlohmann::json& json)
+GetUtc(const std::optional<JsonObject>& json)
 {
-    if (!json.is_object())
-    {
-        return std::nullopt;
-    }
-
-    auto utc = json.find("utc");
-    if (utc == json.end() || !utc->is_number_unsigned() ||
-        utc->get<uint64_t>() > std::numeric_limits<uint32_t>::max())
-    {
-        return std::nullopt;
-    }
-
-    return utc->get<uint32_t>();
+    return json ? json->Get<uint32_t>("utc") : std::nullopt;
 }
 
 // The lines after the one with the UTC, or all of them if it isn't in the trip
@@ -69,7 +54,7 @@ std::span<const std::string_view>
 LinesAfter(std::span<const std::string_view> lines, uint32_t last_sent_utc)
 {
     const auto it = std::ranges::find_if(lines, [last_sent_utc](auto line) {
-        return GetUtc(nlohmann::json::parse(line, nullptr, false)) == last_sent_utc;
+        return GetUtc(JsonObject::Parse(line)) == last_sent_utc;
     });
 
     return it == lines.end() ? lines : std::span(std::next(it), lines.end());
@@ -141,14 +126,14 @@ TraccarUploader::ImportConfiguration()
         return;
     }
 
-    auto json = ParseJson(*data);
-    if (!json.is_object())
+    auto json = JsonObject::Parse(*data);
+    if (!json)
     {
         printf("TraccarUploader: %s isn't a JSON object, ignoring it\n", kConfigurationFile);
         return;
     }
 
-    auto server = GetJsonString(json, "url");
+    auto server = json->Get<std::string>("url").value_or("");
     // Without the trailing slash, which is added for each request
     while (server.ends_with('/'))
     {
@@ -159,8 +144,8 @@ TraccarUploader::ImportConfiguration()
 
     qw.Set<AS::traccar::configuration>({
         .url = server,
-        .id = GetJsonString(json, "id"),
-        .demo_id = GetJsonString(json, "demo_id"),
+        .id = json->Get<std::string>("id").value_or(""),
+        .demo_id = json->Get<std::string>("demo_id").value_or(""),
     });
     qw.Set<AS::traccar::configuration_file_hash>(hash);
     // A new server (or device) needs a partly uploaded trip from the start
@@ -287,17 +272,16 @@ TraccarUploader::CreatePointRequest(std::string_view server,
                                     std::string_view device_id,
                                     std::string_view line)
 {
-    auto json = nlohmann::json::parse(line, nullptr, false);
+    auto json = JsonObject::Parse(line);
     auto utc = GetUtc(json);
     if (!utc)
     {
         return std::nullopt;
     }
 
-    auto latitude = json.find("lat");
-    auto longitude = json.find("lon");
-    if (latitude == json.end() || !latitude->is_number() || longitude == json.end() ||
-        !longitude->is_number())
+    auto latitude = json->Get<double>("lat");
+    auto longitude = json->Get<double>("lon");
+    if (!latitude || !longitude)
     {
         return std::nullopt;
     }
@@ -306,23 +290,23 @@ TraccarUploader::CreatePointRequest(std::string_view server,
                            server,
                            UrlEncode(device_id),
                            *utc,
-                           latitude->get<double>(),
-                           longitude->get<double>());
+                           *latitude,
+                           *longitude);
 
     // Recorded in km/h. Traccar reads OsmAnd speeds in knots
-    if (auto speed = json.find("speed"); speed != json.end() && speed->is_number())
+    if (auto speed = json->Get<float>("speed"))
     {
-        out += std::format("&speed={:.1f}", speed->get<float>() / kKmhPerKnot);
+        out += std::format("&speed={:.1f}", *speed / kKmhPerKnot);
     }
-    if (auto soc = json.find("soc"); soc != json.end() && soc->is_number_integer())
+    if (auto soc = json->Get<int64_t>("soc"))
     {
-        out += std::format("&batt={}", soc->get<int64_t>());
+        out += std::format("&batt={}", *soc);
     }
     // Not part of the protocol, so stored as an attribute by Traccar. Not as "power", which is the
     // supply voltage there
-    if (auto power = json.find("power"); power != json.end() && power->is_number_integer())
+    if (auto power = json->Get<int64_t>("power"))
     {
-        out += std::format("&watts={}", power->get<int64_t>());
+        out += std::format("&watts={}", *power);
     }
 
     return PointRequest {*utc, std::move(out)};

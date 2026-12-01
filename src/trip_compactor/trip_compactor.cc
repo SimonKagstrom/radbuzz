@@ -1,5 +1,6 @@
 #include "trip_compactor.hh"
 
+#include "json_object.hh"
 #include "trip_log.hh"
 #include "trip_recorder.hh"
 #include "wgs84_to_osm_point.hh"
@@ -9,7 +10,6 @@
 #include <cstdio>
 #include <format>
 #include <limits>
-#include <nlohmann/json.hpp>
 #include <vector>
 
 namespace
@@ -94,28 +94,21 @@ LogPath(std::string_view root, std::string_view name)
 std::optional<RawPoint>
 Parse(std::string_view line)
 {
-    // No exceptions on target, so check every type before getting a value
-    auto json = nlohmann::json::parse(line, nullptr, false);
-    if (!json.is_object())
+    auto json = JsonObject::Parse(line);
+    if (!json)
     {
         return std::nullopt;
     }
 
-    auto utc = json.find("utc");
-    auto latitude = json.find("lat");
-    auto longitude = json.find("lon");
-    auto power = json.find("power");
-
-    if (utc == json.end() || !utc->is_number_unsigned() ||
-        utc->get<uint64_t>() > std::numeric_limits<uint32_t>::max() || latitude == json.end() ||
-        !latitude->is_number() || longitude == json.end() || !longitude->is_number())
+    auto utc = json->Get<uint32_t>("utc");
+    auto latitude = json->Get<float>("lat");
+    auto longitude = json->Get<float>("lon");
+    if (!utc || !latitude || !longitude)
     {
         return std::nullopt;
     }
 
-    auto out = RawPoint {.utc = utc->get<uint32_t>(),
-                         .position = {latitude->get<float>(), longitude->get<float>()},
-                         .power = 0};
+    auto out = RawPoint {.utc = *utc, .position = {*latitude, *longitude}, .power = 0};
 
     // Outside of what the map can show
     if (std::abs(out.position.latitude) > kMaxLatitude ||
@@ -124,11 +117,10 @@ Parse(std::string_view line)
         return std::nullopt;
     }
 
-    if (power != json.end() && power->is_number_integer())
+    if (auto power = json->Get<int64_t>("power"))
     {
-        out.power = static_cast<int16_t>(std::clamp<int64_t>(power->get<int64_t>(),
-                                                             std::numeric_limits<int16_t>::min(),
-                                                             std::numeric_limits<int16_t>::max()));
+        out.power = static_cast<int16_t>(std::clamp<int64_t>(
+            *power, std::numeric_limits<int16_t>::min(), std::numeric_limits<int16_t>::max()));
     }
 
     return out;

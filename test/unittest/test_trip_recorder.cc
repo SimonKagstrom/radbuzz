@@ -1,3 +1,4 @@
+#include "json_object.hh"
 #include "mock_event_notifier.hh"
 #include "mock_filesystem.hh"
 #include "test.hh"
@@ -7,7 +8,7 @@
 
 #include <format>
 #include <limits>
-#include <nlohmann/json.hpp>
+#include <ranges>
 #include <string>
 #include <vector>
 
@@ -127,12 +128,14 @@ public:
         return out;
     }
 
-    std::vector<nlohmann::json> JsonLines(std::string_view path) const
+    std::vector<JsonObject> JsonLines(std::string_view path) const
     {
-        std::vector<nlohmann::json> out;
+        std::vector<JsonObject> out;
         for (const auto& line : Lines(path))
         {
-            out.push_back(nlohmann::json::parse(line));
+            auto json = JsonObject::Parse(line);
+            REQUIRE(json);
+            out.push_back(std::move(*json));
         }
 
         return out;
@@ -253,12 +256,12 @@ TEST_CASE_FIXTURE(Fixture, "GPS fixes are recorded as JSON lines")
             auto json = JsonLines(TripPath(kUtc));
             REQUIRE(json.size() == 2);
 
-            CHECK(json[1]["utc"] == kUtc + 1);
-            CHECK(json[1]["lat"] == doctest::Approx(-33.935));
-            CHECK(json[1]["lon"] == doctest::Approx(-18.4245));
-            CHECK(json[1]["speed"] == doctest::Approx(12.2).epsilon(0.01));
-            CHECK(json[1]["power"] == -1234);
-            CHECK(json[1]["soc"] == 76);
+            CHECK(json[1].Get<uint32_t>("utc") == kUtc + 1);
+            CHECK(json[1].Get<double>("lat").value_or(0) == doctest::Approx(-33.935));
+            CHECK(json[1].Get<double>("lon").value_or(0) == doctest::Approx(-18.4245));
+            CHECK(json[1].Get<double>("speed").value_or(0) == doctest::Approx(12.2).epsilon(0.01));
+            CHECK(json[1].Get<int64_t>("power") == -1234);
+            CHECK(json[1].Get<int64_t>("soc") == 76);
         }
 
         AND_WHEN("it starts moving again")
@@ -271,7 +274,7 @@ TEST_CASE_FIXTURE(Fixture, "GPS fixes are recorded as JSON lines")
             {
                 auto json = JsonLines(TripPath(kUtc));
                 REQUIRE(json.size() == 3);
-                CHECK(json[2]["utc"] == kUtc + 100);
+                CHECK(json[2].Get<uint32_t>("utc") == kUtc + 100);
             }
         }
     }
@@ -302,7 +305,7 @@ TEST_CASE_FIXTURE(Fixture, "the lines are written when the buffer is full")
             REQUIRE(json.size() == written + 2);
             for (auto i = 0u; i < json.size(); i++)
             {
-                CHECK(json[i]["utc"] == kUtc + i);
+                CHECK(json[i].Get<uint32_t>("utc") == kUtc + i);
             }
         }
     }
@@ -318,7 +321,7 @@ TEST_CASE_FIXTURE(Fixture, "fixes without a new GPS time are skipped")
 
     auto json = JsonLines(TripPath(kUtc));
     REQUIRE(json.size() == 2);
-    CHECK(json[0]["speed"] == 30.0);
+    CHECK(json[0].Get<double>("speed") == 30.0);
 }
 
 TEST_CASE_FIXTURE(Fixture, "numbers are formatted with a fixed number of decimals")
@@ -351,8 +354,10 @@ TEST_CASE_FIXTURE(Fixture, "numbers are formatted with a fixed number of decimal
     {
         auto json = JsonLines(TripPath(kSmallUtc));
         REQUIRE(json.size() == 3);
-        CHECK(json[2]["speed"].is_null());
-        CHECK(json[2]["lat"] == 1.0);
+        // Present, but not a number
+        CHECK(json[2].Contains("speed"));
+        CHECK_FALSE(json[2].Get<double>("speed"));
+        CHECK(json[2].Get<double>("lat") == 1.0);
     }
 }
 
@@ -714,7 +719,7 @@ TEST_CASE_FIXTURE(Fixture, "lines which can't be written are dropped")
         {
             auto json = JsonLines(TripPath(kUtc));
             REQUIRE(json.size() == 1);
-            CHECK(json[0]["utc"] == kUtc + 1);
+            CHECK(json[0].Get<uint32_t>("utc") == kUtc + 1);
         }
     }
 }

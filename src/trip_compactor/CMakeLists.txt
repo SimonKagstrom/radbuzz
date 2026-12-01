@@ -14,7 +14,7 @@ PUBLIC
     post_office
     radbuzz_messages
 PRIVATE
-    nlohmann_json::nlohmann_json
+    json_object
     trip_log
     trip_recorder
     wgs84_to_osm_point

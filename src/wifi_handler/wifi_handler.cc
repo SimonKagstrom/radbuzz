@@ -1,7 +1,7 @@
 #include "wifi_handler.hh"
 
 #include "fnv1a_hash.hh"
-#include "json_helpers.hh"
+#include "json_object.hh"
 
 #include <algorithm>
 #include <cstddef>
@@ -106,8 +106,8 @@ WifiHandler::ReadSsidFile()
         return;
     }
 
-    auto json = ParseJson(*ssid_data);
-    if (!json.is_object())
+    auto json = JsonObject::Parse(*ssid_data);
+    if (!json)
     {
         // Not marked as imported, so a fixed file is imported on the next boot
         printf("%s isn't a JSON object, ignoring it\n", kSsidFile);
@@ -115,20 +115,17 @@ WifiHandler::ReadSsidFile()
     }
 
     WifiSsidData parsed_ssid_data {};
-    if (auto networks = json.find("networks"); networks != json.end() && networks->is_array())
+    for (const auto& network : json->GetObjects("networks"))
     {
-        for (const auto& network : *networks)
+        auto ssid = network.Get<std::string>("ssid").value_or("");
+        // A missing password is an open network, but e.g. an unquoted number is a mistake
+        auto password = network.Get<std::string>("password");
+        if (ssid.empty() || (network.Contains("password") && !password))
         {
-            auto ssid = GetJsonString(network, "ssid");
-            // A missing password is an open network, but e.g. an unquoted number is a mistake
-            auto password = network.is_object() ? network.find("password") : network.end();
-            if (ssid.empty() || (password != network.end() && !password->is_string()))
-            {
-                continue;
-            }
-
-            parsed_ssid_data.networks.push_back({ssid, GetJsonString(network, "password")});
+            continue;
         }
+
+        parsed_ssid_data.networks.push_back({ssid, password.value_or("")});
     }
 
     printf("Imported %zu networks from %s\n", parsed_ssid_data.networks.size(), kSsidFile);

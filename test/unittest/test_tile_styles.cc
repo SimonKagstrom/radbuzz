@@ -66,8 +66,14 @@ TEST_CASE("the API key is read from osm_key.txt as JSON")
   "comment": "x"
 }
 )") == "abc123");
+    REQUIRE(key_from(R"({"comment": {"a": [1, {"b": null}]}, "api_key": "abc123"})") == "abc123");
+    REQUIRE(key_from(R"({"api_key": "abc1\"3"})") == "abc1\"3");
+
+    // Not null terminated: the closing brace is outside the view
+    REQUIRE(key_from(std::string_view(R"({"api_key": "abc123"})").substr(0, 20)).empty());
 
     // Broken files give no key, so the build time one is used
+    REQUIRE(key_from(R"({"api_key": "abc123"} trailing)").empty());
     REQUIRE(key_from("abc123").empty());
     REQUIRE(key_from(R"({"api_key": "abc1)").empty());
     REQUIRE(key_from("").empty());

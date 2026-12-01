@@ -39,7 +39,7 @@ PUBLIC
     filesystem_implementation
     radbuzz_messages
 PRIVATE
-    nlohmann_json::nlohmann_json
+    json_object
     pngdec
     radbuzz_interface
     tile_style_atlas_library

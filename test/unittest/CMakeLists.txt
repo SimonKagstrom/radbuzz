@@ -101,7 +101,7 @@ target_link_libraries(unittest_radbuzz
 
     doctest::doctest
     # Reading the trip recorder output
-    nlohmann_json::nlohmann_json
+    json_object
     trompeloeil::trompeloeil
 )
 add_test(NAME unittest_radbuzz COMMAND unittest_radbuzz)

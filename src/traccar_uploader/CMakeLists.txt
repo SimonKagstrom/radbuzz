@@ -16,7 +16,7 @@ PUBLIC
     post_office
     radbuzz_messages
 PRIVATE
-    nlohmann_json::nlohmann_json
+    json_object
     radbuzz_interface
     trip_compactor
     trip_recorder
