@@ -15,6 +15,8 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 23)
 
 include(../idf_compile_options.cmake)
+include(../../external/libmaelir/cmake/stack_usage.cmake)
+stack_usage_analysis(${CMAKE_PROJECT_NAME}.elf WARNING_LIMIT 1024 COUNT 5)
 
 add_subdirectory(.. target)
 add_subdirectory(../../external/libmaelir/ports/esp32/st7701_esp32 libmaelir_target_display)
