@@ -9,7 +9,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cstdio>
-#include <format>
+#include <fmt/format.h>
 #include <iterator>
 #include <span>
 
@@ -35,7 +35,7 @@ UrlEncode(std::string_view value)
         }
         else
         {
-            out += std::format("%{:02X}", static_cast<uint8_t>(ch));
+            out += fmt::format("%{:02X}", static_cast<uint8_t>(ch));
         }
     }
 
@@ -63,7 +63,7 @@ LinesAfter(std::span<const std::string_view> lines, uint32_t last_sent_utc)
 std::string
 PathIn(std::string_view root, std::string_view directory, std::string_view name)
 {
-    return std::format("{}/{}", TripRecorder::Directory(root, directory), name);
+    return fmt::format("{}/{}", TripRecorder::Directory(root, directory), name);
 }
 
 } // namespace
@@ -286,7 +286,7 @@ TraccarUploader::CreatePointRequest(std::string_view server,
         return std::nullopt;
     }
 
-    auto out = std::format("{}/?id={}&timestamp={}&lat={:.6f}&lon={:.6f}",
+    auto out = fmt::format("{}/?id={}&timestamp={}&lat={:.6f}&lon={:.6f}",
                            server,
                            UrlEncode(device_id),
                            *utc,
@@ -296,17 +296,17 @@ TraccarUploader::CreatePointRequest(std::string_view server,
     // Recorded in km/h. Traccar reads OsmAnd speeds in knots
     if (auto speed = json->Get<float>("speed"))
     {
-        out += std::format("&speed={:.1f}", *speed / kKmhPerKnot);
+        out += fmt::format("&speed={:.1f}", *speed / kKmhPerKnot);
     }
     if (auto soc = json->Get<int64_t>("soc"))
     {
-        out += std::format("&batt={}", *soc);
+        out += fmt::format("&batt={}", *soc);
     }
     // Not part of the protocol, so stored as an attribute by Traccar. Not as "power", which is the
     // supply voltage there
     if (auto power = json->Get<int64_t>("power"))
     {
-        out += std::format("&watts={}", *power);
+        out += fmt::format("&watts={}", *power);
     }
 
     return PointRequest {*utc, std::move(out)};

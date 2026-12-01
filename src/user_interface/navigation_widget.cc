@@ -5,7 +5,7 @@
 #include "ui_style.hh"
 
 #include <array>
-#include <format>
+#include <fmt/format.h>
 #include <radbuzz_turn_symbols_60.h>
 
 namespace
@@ -113,7 +113,7 @@ NavigationWidget::Update(ApplicationState& state, bool show, int32_t left_x)
     if (navigation_active)
     {
         lv_label_set_text(m_description_label,
-                          std::format("{}", *state.Get<AS::navigation::next_street>()).c_str());
+                          fmt::format("{}", *state.Get<AS::navigation::next_street>()).c_str());
         lv_label_set_text(m_distance_left_label,
                           DistanceToString(state.Get<AS::navigation::distance_to_next>()).c_str());
 

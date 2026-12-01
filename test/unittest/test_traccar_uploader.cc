@@ -5,7 +5,7 @@
 #include "thread_fixture.hh"
 #include "traccar_uploader.hh"
 
-#include <format>
+#include <fmt/format.h>
 #include <string>
 #include <vector>
 
@@ -23,7 +23,7 @@ constexpr auto kSentPath = "trips/sent/69c13387.jsl";
 std::string
 Line(uint32_t index)
 {
-    return std::format(
+    return fmt::format(
         R"({{"utc":{},"lat":{:.6f},"lon":18.068600,"speed":36.0,"power":-1234,"soc":76}})",
         kUtc + index,
         59.3293 + index * 0.0002);
@@ -45,7 +45,7 @@ Trip(uint32_t lines, uint32_t first = 0)
 std::string
 PointUrl(uint32_t index, std::string_view id)
 {
-    return std::format("{}/?id={}&timestamp={}&lat={:.6f}&lon=18.068600&speed=19.4&batt=76&"
+    return fmt::format("{}/?id={}&timestamp={}&lat={:.6f}&lon=18.068600&speed=19.4&batt=76&"
                        "watts=-1234",
                        kServer,
                        id,
@@ -345,7 +345,7 @@ TEST_CASE_FIXTURE(Fixture, "a changed traccar.txt starts over with a partly uplo
     RunLoopWhileReady();
 
     REQUIRE(requests.size() == 3);
-    CHECK(requests[0].starts_with(std::format("https://other/?id=new&timestamp={}&", kUtc)));
+    CHECK(requests[0].starts_with(fmt::format("https://other/?id=new&timestamp={}&", kUtc)));
 }
 
 TEST_CASE_FIXTURE(Fixture, "a compacted trip is uploaded, a request per line")

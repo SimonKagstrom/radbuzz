@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdint>
-#include <format>
+#include <fmt/format.h>
 #include <string>
 
 struct DistanceString
@@ -16,12 +16,12 @@ DistanceToValueAndUnit(uint32_t meters)
 {
     if (meters < 1000)
     {
-        return {std::format("{}", meters), "m"};
+        return {fmt::format("{}", meters), "m"};
     }
 
     // Integer math to avoid float rounding surprises
     auto tenths = (static_cast<uint64_t>(meters) + 50) / 100;
-    return {std::format("{}.{}", tenths / 10, tenths % 10), "km"};
+    return {fmt::format("{}.{}", tenths / 10, tenths % 10), "km"};
 }
 
 // E.g., "300 m" or "1.4 km"
@@ -30,5 +30,5 @@ DistanceToString(uint32_t meters)
 {
     auto [value, unit] = DistanceToValueAndUnit(meters);
 
-    return std::format("{} {}", value, unit);
+    return fmt::format("{} {}", value, unit);
 }

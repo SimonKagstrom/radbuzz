@@ -7,7 +7,7 @@
 #include "trip_recorder.hh"
 
 #include <algorithm>
-#include <format>
+#include <fmt/format.h>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -26,7 +26,7 @@ constexpr auto kLogDirectory = "trips/log";
 std::string
 Line(uint32_t utc, double latitude, double longitude, int power = -1234)
 {
-    return std::format(
+    return fmt::format(
         R"({{"utc":{},"lat":{:.6f},"lon":{:.6f},"speed":30.0,"power":{},"soc":76}})",
         utc,
         latitude,
@@ -296,7 +296,7 @@ TEST_CASE_FIXTURE(Fixture, "points close to the previous one are dropped")
 TEST_CASE_FIXTURE(Fixture, "broken lines are skipped")
 {
     auto without_power =
-        std::format(R"({{"utc":{},"lat":59.330100,"lon":18.068600,"soc":76}})", kUtc + 4);
+        fmt::format(R"({{"utc":{},"lat":59.330100,"lon":18.068600,"soc":76}})", kUtc + 4);
     auto large_power = Line(kUtc + 5, 59.3303, 18.0686, 100000);
 
     mock_filesystem::SetFile(

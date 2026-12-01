@@ -11,6 +11,8 @@
 #include "trip_utils.hh"
 #include "ui_style.hh"
 
+#include <fmt/format.h>
+
 constexpr auto kMaxHistogramBarHeight = 150;
 constexpr auto kHistogramBarWidth = 58;
 constexpr auto kHistogramBarSpacing = kHistogramBarWidth + 7;
@@ -231,7 +233,7 @@ SpeedometerOnlyScreen::Update()
     if (m_parent.m_state.Get<AS::gps_status>() == GpsStatus::kPositionValid)
     {
         lv_label_set_text(m_small_speedometer_label,
-                          std::format("{}", m_parent.m_state.Get<AS::position>()->speed).c_str());
+                          fmt::format("{}", m_parent.m_state.Get<AS::position>()->speed).c_str());
     }
     else
     {
@@ -239,10 +241,10 @@ SpeedometerOnlyScreen::Update()
     }
 
     lv_label_set_text(m_speedometer_label,
-                      std::format("{}", m_parent.m_state.Get<AS::speed>()).c_str());
+                      fmt::format("{}", m_parent.m_state.Get<AS::speed>()).c_str());
 
     lv_label_set_text(m_battery.value_label,
-                      std::format("{}", m_parent.m_state.Get<AS::battery_soc>()).c_str());
+                      fmt::format("{}", m_parent.m_state.Get<AS::battery_soc>()).c_str());
 
     const auto show_gps_speed = m_parent.m_state.Get<AS::configuration::show_gps_speed>();
     lv_obj_set_hidden(m_small_speedometer_label, !show_gps_speed);
@@ -250,7 +252,7 @@ SpeedometerOnlyScreen::Update()
 
     std::string temperature_text = "Controller";
     std::string temperature_value_text =
-        std::format("{}", m_parent.m_state.Get<AS::controller_temperature>());
+        fmt::format("{}", m_parent.m_state.Get<AS::controller_temperature>());
 
     if (m_parent.m_state.Get<AS::motor_temperature>() != 0)
     {
@@ -273,24 +275,24 @@ SpeedometerOnlyScreen::Update()
 
     if (power < 1000)
     {
-        power_text = std::format("{}", power);
+        power_text = fmt::format("{}", power);
         lv_label_set_text(m_power.value_unit_label, "W");
     }
     else
     {
-        power_text = std::format("{:.1f}", power / 1000.0f);
+        power_text = fmt::format("{:.1f}", power / 1000.0f);
         lv_label_set_text(m_power.value_unit_label, "kW");
     }
     lv_label_set_text(m_power.value_label, power_text.c_str());
 
     lv_label_set_text(
         m_consumption.value_label,
-        std::format("{:.1f}",
+        fmt::format("{:.1f}",
                     trip::AverageConsumption(m_parent.m_state, m_parent.m_current_trip_start))
             .c_str());
 
     lv_label_set_text(m_range.value_label,
-                      std::format("{}", m_parent.m_state.Get<AS::estimated_range_km>()).c_str());
+                      fmt::format("{}", m_parent.m_state.Get<AS::estimated_range_km>()).c_str());
 
     auto trip_duration = m_parent.m_state.Get<AS::trip::duration>();
     std::string trip_time_text = SecondsToString(trip_duration);
@@ -302,12 +304,12 @@ SpeedometerOnlyScreen::Update()
 
     if (trip_distance_m < 1000)
     {
-        trip_value_text = std::format("{}", trip_distance_m);
+        trip_value_text = fmt::format("{}", trip_distance_m);
         lv_label_set_text(m_trip_distance.value_unit_label, "m");
     }
     else
     {
-        trip_value_text = std::format("{:.1f}", trip_distance_m / 1000.0f);
+        trip_value_text = fmt::format("{:.1f}", trip_distance_m / 1000.0f);
         lv_label_set_text(m_trip_distance.value_unit_label, "km");
     }
     lv_label_set_text(m_trip_distance.value_label, trip_value_text.c_str());
@@ -330,9 +332,9 @@ SpeedometerOnlyScreen::Update()
     if (m_parent.m_state.Get<AS::configuration::histogram_mode>() == HistogramMode::kPower)
     {
         lv_label_set_text(m_recent_entry_labels[0],
-                          std::format("{:4} W", static_cast<int>(max_watts / 2)).c_str());
+                          fmt::format("{:4} W", static_cast<int>(max_watts / 2)).c_str());
         lv_label_set_text(m_recent_entry_labels[1],
-                          std::format("{:4} W", static_cast<int>(max_watts)).c_str());
+                          fmt::format("{:4} W", static_cast<int>(max_watts)).c_str());
 
         for (size_t i = 0; i < m_recent_entry_bars.size(); ++i)
         {
@@ -353,9 +355,9 @@ SpeedometerOnlyScreen::Update()
     else
     {
         lv_label_set_text(m_recent_entry_labels[0],
-                          std::format("{} Wh", static_cast<int>(max_consumption / 2)).c_str());
+                          fmt::format("{} Wh", static_cast<int>(max_consumption / 2)).c_str());
         lv_label_set_text(m_recent_entry_labels[1],
-                          std::format("{} Wh", static_cast<int>(max_consumption)).c_str());
+                          fmt::format("{} Wh", static_cast<int>(max_consumption)).c_str());
 
         for (size_t i = 0; i < m_recent_entry_bars.size(); ++i)
         {
@@ -371,10 +373,10 @@ SpeedometerOnlyScreen::Update()
         TripComputer::kNumberOfRecentEntries;
 
     lv_label_set_text(m_recent_entry_horizontal_labels[0],
-                      std::format("-{} m", histogram_distance).c_str());
+                      fmt::format("-{} m", histogram_distance).c_str());
 
     lv_label_set_text(m_recent_entry_horizontal_labels[1],
-                      std::format("-{} m", histogram_distance / 2).c_str());
+                      fmt::format("-{} m", histogram_distance / 2).c_str());
 
 
     // Re-align the datums placed relative to other objects, since the values change size

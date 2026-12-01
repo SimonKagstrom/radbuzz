@@ -9,7 +9,7 @@
 
 #include <algorithm>
 #include <array>
-#include <format>
+#include <fmt/format.h>
 #include <utility>
 
 namespace
@@ -89,7 +89,7 @@ TileStyleSample(TileStyle style)
 std::string
 TileUrl(TileStyle style, const Tile& tile, std::string_view api_key)
 {
-    return std::format("https://tile.thunderforest.com/{}/{}/{}/{}.png?apikey={}",
+    return fmt::format("https://tile.thunderforest.com/{}/{}/{}/{}.png?apikey={}",
                        GetTileStyleInfo(style).url_name,
                        tile.zoom,
                        tile.x,
@@ -108,14 +108,14 @@ ApiKeyFromFile(std::span<const std::byte> data)
 std::string
 TilePath(TileStyle style, const Tile& tile)
 {
-    return std::format(
+    return fmt::format(
         "tiles/{}/{}/{}/{}.png", GetTileStyleInfo(style).directory, tile.zoom, tile.x, tile.y);
 }
 
 std::string
 RegionsPath(TileStyle style)
 {
-    return std::format("pending/{}/regions.bin", GetTileStyleInfo(style).directory);
+    return fmt::format("pending/{}/regions.bin", GetTileStyleInfo(style).directory);
 }
 
 void
@@ -126,8 +126,8 @@ MigrateUnstyledTiles(const Filesystem& filesystem)
     // Each one fails if not there (i.e., already moved), or if the destination already exists
     for (auto zoom : kUnstyledZooms)
     {
-        filesystem.Move(std::format("tiles/{}", zoom),
-                        std::format("tiles/{}/{}", cycle.directory, zoom));
+        filesystem.Move(fmt::format("tiles/{}", zoom),
+                        fmt::format("tiles/{}/{}", cycle.directory, zoom));
     }
     filesystem.Move(kUnstyledRegionsPath, RegionsPath(TileStyle::kCycle));
 }

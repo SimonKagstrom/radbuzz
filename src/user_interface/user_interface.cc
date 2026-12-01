@@ -13,6 +13,7 @@
 #include "trip_meter_screen.hh"
 #include "version.hh"
 
+#include <fmt/format.h>
 #include <radbuzz_font_22.h>
 #include <radbuzz_symbols_22.h>
 #include <radbuzz_symbols_40.h>
@@ -775,7 +776,7 @@ UserInterface::ShowMessageBox(const std::string& title,
 void
 UserInterface::ShowAbout()
 {
-    ShowMessageBox(std::format("Radbuzz {}", kSoftwareVersion),
+    ShowMessageBox(fmt::format("Radbuzz {}", kSoftwareVersion),
                    "By Simon Kågström\n"
                    "\n"
                    "Maps © Thunderforest\n"

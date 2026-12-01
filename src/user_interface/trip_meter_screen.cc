@@ -10,7 +10,7 @@
 
 #include <algorithm>
 #include <cstddef>
-#include <format>
+#include <fmt/format.h>
 #include <radbuzz_font_16.h>
 #include <radbuzz_font_22.h>
 #include <radbuzz_font_60.h>
@@ -189,8 +189,8 @@ TripMeterScreen::Update()
             const int wh_percent_used =
                 (consumed_wh / static_cast<float>(battery::FullPackWh(m_parent.m_state))) * 100.0f;
 
-            value_text = std::format("{}", m_parent.m_state.Get<AS::battery_soc>());
-            lv_label_set_text(row.second_column->value, std::format("{}", wh_percent_used).c_str());
+            value_text = fmt::format("{}", m_parent.m_state.Get<AS::battery_soc>());
+            lv_label_set_text(row.second_column->value, fmt::format("{}", wh_percent_used).c_str());
             break;
         }
         case StatValueKind::kConsumedWh: {
@@ -201,15 +201,15 @@ TripMeterScreen::Update()
             if (static_cast<int>(consumed_wh) >= 999)
             {
                 unit_text = "kWh";
-                value_text = std::format("{:.1f}", consumed_wh / 1000.0f);
+                value_text = fmt::format("{:.1f}", consumed_wh / 1000.0f);
             }
             else if (static_cast<int>(consumed_wh) >= 99)
             {
-                value_text = std::format("{:.0f}", consumed_wh);
+                value_text = fmt::format("{:.0f}", consumed_wh);
             }
             else
             {
-                value_text = std::format("{:.1f}", consumed_wh);
+                value_text = fmt::format("{:.1f}", consumed_wh);
             }
 
 
@@ -221,31 +221,31 @@ TripMeterScreen::Update()
             {
                 lv_label_set_text(
                     row.second_column->value,
-                    std::format("{:.1f}", static_cast<float>(regenerated_wh) / 1000.0f).c_str());
+                    fmt::format("{:.1f}", static_cast<float>(regenerated_wh) / 1000.0f).c_str());
                 lv_label_set_text(row.second_column->unit, "kWh");
             }
             else if (static_cast<int>(regenerated_wh) >= 99)
             {
                 lv_label_set_text(
                     row.second_column->value,
-                    std::format("{:.0f}", static_cast<float>(regenerated_wh)).c_str());
+                    fmt::format("{:.0f}", static_cast<float>(regenerated_wh)).c_str());
             }
             else
             {
                 lv_label_set_text(
                     row.second_column->value,
-                    std::format("{:.1f}", static_cast<float>(regenerated_wh)).c_str());
+                    fmt::format("{:.1f}", static_cast<float>(regenerated_wh)).c_str());
                 lv_label_set_text(row.second_column->unit, "Wh");
             }
             break;
         }
         case StatValueKind::kTripMaxSpeed: {
-            value_text = std::format("{}", m_parent.m_state.Get<AS::trip::max_speed>());
+            value_text = fmt::format("{}", m_parent.m_state.Get<AS::trip::max_speed>());
 
             debug_assert(row.second_column != nullptr);
             lv_label_set_text(
                 row.second_column->value,
-                std::format("{}", m_parent.m_state.Get<AS::trip::average_speed>()).c_str());
+                fmt::format("{}", m_parent.m_state.Get<AS::trip::average_speed>()).c_str());
             break;
         }
         case StatValueKind::kTripDistance: {
@@ -259,7 +259,7 @@ TripMeterScreen::Update()
         case StatValueKind::kTripAverageWhPerKm: {
             const float average_consumption =
                 trip::AverageConsumption(m_parent.m_state, m_parent.m_current_trip_start);
-            value_text = std::format("{:.1f}", std::min(average_consumption, 60.0f));
+            value_text = fmt::format("{:.1f}", std::min(average_consumption, 60.0f));
 
             break;
         }
@@ -274,7 +274,7 @@ TripMeterScreen::Update()
             auto odometer_m = m_parent.m_state.Get<AS::odometer>();
             float distance_km = odometer_m / 1000.0f;
             unit_text = "km";
-            value_text = std::format("{:.1f}", distance_km);
+            value_text = fmt::format("{:.1f}", distance_km);
             break;
         }
         case StatValueKind::kValueCount:
@@ -329,7 +329,7 @@ TripMeterScreen::Update()
     }
 
     auto max_power = m_parent.m_state.Get<AS::configuration::max_watts>();
-    lv_label_set_text(m_max_power_label, std::format("+{} W", max_power).c_str());
+    lv_label_set_text(m_max_power_label, fmt::format("+{} W", max_power).c_str());
 }
 
 void

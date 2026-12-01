@@ -4,7 +4,7 @@
 #include "ui_style.hh"
 #include "user_interface.hh"
 
-#include <format>
+#include <fmt/format.h>
 #include <radbuzz_font_16.h>
 #include <radbuzz_font_60.h>
 
@@ -91,9 +91,9 @@ DigitalSpeedometerWidget::Update(ApplicationState& state,
     if (show_speedometer && (speedometer_type == SpeedometerType::kDigital ||
                              speedometer_type == SpeedometerType::kBoth))
     {
-        lv_label_set_text(m_speed_digits_label, std::format("{}", state.Get<AS::speed>()).c_str());
+        lv_label_set_text(m_speed_digits_label, fmt::format("{}", state.Get<AS::speed>()).c_str());
         lv_label_set_text(m_gps_speed_label,
-                          std::format("{}", static_cast<uint8_t>(gps_speed)).c_str());
+                          fmt::format("{}", static_cast<uint8_t>(gps_speed)).c_str());
 
         lv_obj_set_hidden(m_boxes[kSpeedometerBox], false);
         lv_obj_set_hidden(m_speed_digits_label, false);
@@ -114,13 +114,13 @@ DigitalSpeedometerWidget::Update(ApplicationState& state,
         {
             float distance_km = distance / 1000.0f;
             lv_label_set_text(m_distance_labels[kDistanceIndex],
-                              std::format("{:.1f}", distance_km).c_str());
+                              fmt::format("{:.1f}", distance_km).c_str());
             lv_label_set_text(m_distance_unit_labels[kDistanceIndex], "km");
         }
         else
         {
             lv_label_set_text(m_distance_labels[kDistanceIndex],
-                              std::format("{}", distance).c_str());
+                              fmt::format("{}", distance).c_str());
             lv_label_set_text(m_distance_unit_labels[kDistanceIndex], "m");
         }
 

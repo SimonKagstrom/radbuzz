@@ -1,7 +1,7 @@
 #pragma once
 
 #include <cstdint>
-#include <format>
+#include <fmt/format.h>
 #include <string>
 
 // The local time ("HH:MM") from the UTC clock (seconds since the epoch) and the timezone offset
@@ -14,7 +14,7 @@ ClockToString(uint32_t utc, int16_t timezone_minutes)
     const auto local = static_cast<int64_t>(utc) + timezone_minutes * 60;
     const auto seconds_of_day = ((local % kSecondsPerDay) + kSecondsPerDay) % kSecondsPerDay;
 
-    return std::format("{:02}:{:02}", seconds_of_day / 3600, (seconds_of_day % 3600) / 60);
+    return fmt::format("{:02}:{:02}", seconds_of_day / 3600, (seconds_of_day % 3600) / 60);
 }
 
 // Until the minute changes. Timezones are whole minutes, so the same for UTC and local time

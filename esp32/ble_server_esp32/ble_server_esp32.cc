@@ -5,7 +5,7 @@
 #include <algorithm>
 #include <esp_err.h>
 #include <esp_mac.h>
-#include <format>
+#include <fmt/format.h>
 #include <string>
 extern "C" {
 #include <services/ans/ble_svc_ans.h>
@@ -674,7 +674,7 @@ BleServerEsp32::Start(IEventNotifier& notifier)
     std::string device_name = "Bangle.js radbuzz";
     if (esp_read_mac(ble_mac, ESP_MAC_BT) == ESP_OK)
     {
-        device_name = std::format("Bangle.js radbuzz_{:02x}{:02x}", ble_mac[1], ble_mac[0]);
+        device_name = fmt::format("Bangle.js radbuzz_{:02x}{:02x}", ble_mac[1], ble_mac[0]);
     }
     ble_svc_gap_device_name_set(device_name.c_str());
 

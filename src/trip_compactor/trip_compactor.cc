@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
-#include <format>
+#include <fmt/format.h>
 #include <limits>
 #include <vector>
 
@@ -81,13 +81,13 @@ private:
 std::string
 RawPath(std::string_view root, std::string_view name)
 {
-    return std::format("{}/{}", TripRecorder::Directory(root, TripRecorder::kRawDirectory), name);
+    return fmt::format("{}/{}", TripRecorder::Directory(root, TripRecorder::kRawDirectory), name);
 }
 
 std::string
 LogPath(std::string_view root, std::string_view name)
 {
-    return std::format("{}/{}", TripRecorder::Directory(root, TripCompactor::kLogDirectory), name);
+    return fmt::format("{}/{}", TripRecorder::Directory(root, TripCompactor::kLogDirectory), name);
 }
 
 // The values used for compaction, or nothing if the line is broken

@@ -3,6 +3,8 @@
 #include "i_display_properties.hh"
 #include "ui_simulator_mainwindow.h"
 
+#include <fmt/format.h>
+
 GpioHost MainWindow::m_pin_a;
 GpioHost MainWindow::m_pin_b;
 
@@ -48,7 +50,7 @@ MainWindow::MainWindow(ApplicationState& application_state,
     connect(m_ui->centerButton, &QPushButton::released, [this]() { m_button.SetState(false); });
 
     connect(m_ui->screenshotButton, &QPushButton::clicked, [this]() {
-        auto filename = std::format("screenshot_{}.png", m_screenshot_index);
+        auto filename = fmt::format("screenshot_{}.png", m_screenshot_index);
 
         printf("Saved screenshot '%s'\n", filename.c_str());
         m_display->SaveScreenshot(filename.c_str());

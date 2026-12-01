@@ -6,7 +6,7 @@
 #include "trip_recorder.hh"
 #include "wgs84_to_osm_point.hh"
 
-#include <format>
+#include <fmt/format.h>
 #include <limits>
 #include <ranges>
 #include <string>
@@ -90,22 +90,22 @@ public:
 
     static std::string TripPath(uint32_t utc)
     {
-        return std::format("trips/current/{:08x}.jsl", utc);
+        return fmt::format("trips/current/{:08x}.jsl", utc);
     }
 
     static std::string RawPath(uint32_t utc)
     {
-        return std::format("trips/raw/{:08x}.jsl", utc);
+        return fmt::format("trips/raw/{:08x}.jsl", utc);
     }
 
     static std::string DemoPath(std::string_view directory, uint32_t utc)
     {
-        return std::format("demo/{}/{:08x}.jsl", directory, utc);
+        return fmt::format("demo/{}/{:08x}.jsl", directory, utc);
     }
 
     static Filesystem::DirectoryEntry Entry(uint32_t utc)
     {
-        return {std::format("{:08x}.jsl", utc), false};
+        return {fmt::format("{:08x}.jsl", utc), false};
     }
 
     // The lines of a file, or nothing if it doesn't exist

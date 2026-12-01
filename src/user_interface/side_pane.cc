@@ -4,7 +4,7 @@
 #include "ui_style.hh"
 
 #include <algorithm>
-#include <format>
+#include <fmt/format.h>
 #include <radbuzz_font_22.h>
 #include <utility>
 
@@ -128,7 +128,7 @@ SidePane::AddMessage(const Message& message)
         {
             // Don't interrupt the shown message, just update the counter
             lv_label_set_text(m_counter_label,
-                              std::format("{}/{}", m_current + 1, m_messages.size()).c_str());
+                              fmt::format("{}/{}", m_current + 1, m_messages.size()).c_str());
             return;
         }
         m_current = 0;
@@ -189,7 +189,7 @@ SidePane::RemoveMessageAt(size_t index)
     else
     {
         lv_label_set_text(m_counter_label,
-                          std::format("{}/{}", m_current + 1, m_messages.size()).c_str());
+                          fmt::format("{}/{}", m_current + 1, m_messages.size()).c_str());
     }
 }
 
@@ -203,7 +203,7 @@ SidePane::ShowCurrentMessage(bool at_end)
     lv_label_set_text(m_title_label, title.c_str());
     lv_label_set_text(m_body_label, message.body.c_str());
     lv_label_set_text(m_counter_label,
-                      std::format("{}/{}", m_current + 1, m_messages.size()).c_str());
+                      fmt::format("{}/{}", m_current + 1, m_messages.size()).c_str());
 
     UpdateVisibility();
 

@@ -4,6 +4,7 @@
 #include "tile_styles.hh"
 
 #include <array>
+#include <fmt/format.h>
 #include <string_view>
 
 constexpr auto kSpeedometerTypeOptions = std::to_array<std::string_view>({
@@ -266,9 +267,9 @@ SettingsMenuScreen::Update()
     auto consumed_kwh = m_parent.m_state.Get<AS::wh_consumed>() / 1000.0f;
     auto regen_kwh = m_parent.m_state.Get<AS::wh_regenerated>() / 1000.0f;
 
-    lv_label_set_text(m_odometer_label, std::format("Odometer: {:.1f} km", odometer_km).c_str());
+    lv_label_set_text(m_odometer_label, fmt::format("Odometer: {:.1f} km", odometer_km).c_str());
     lv_label_set_text(m_consumed_regen_label,
-                      std::format("Consumed: -{:.1f}+{:.1f} kWh", consumed_kwh, regen_kwh).c_str());
+                      fmt::format("Consumed: -{:.1f}+{:.1f} kWh", consumed_kwh, regen_kwh).c_str());
     lv_obj_align_to(m_consumed_regen_label, m_odometer_label, LV_ALIGN_OUT_BOTTOM_LEFT, 0, 0);
 
     if (m_wifi_page)
