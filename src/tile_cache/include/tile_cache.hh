@@ -7,6 +7,7 @@
 #include "https_client.hh"
 #include "image.hh"
 #include "messages.hh"
+#include "mutex.hh"
 #include "post_office.hh"
 #include "tile_regions.hh"
 #include "tile_styles.hh"
@@ -15,7 +16,6 @@
 #include <array>
 #include <atomic>
 #include <deque>
-#include <etl/mutex.h>
 #include <etl/queue_spsc_atomic.h>
 #include <etl/unordered_set.h>
 #include <unordered_map>
@@ -160,5 +160,5 @@ private:
 
     std::unique_ptr<WebThread> m_web_thread;
 
-    mutable etl::mutex m_filesystem_mutex;
+    mutable os::mutex m_filesystem_mutex;
 };

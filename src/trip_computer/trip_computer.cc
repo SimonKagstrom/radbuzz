@@ -270,7 +270,7 @@ TripComputer::UpdateSoc(uint16_t millivolts)
     }
 }
 
-std::pair<std::unique_lock<etl::mutex>, std::span<const TripComputer::DisplayTripLogEntry>>
+std::pair<std::unique_lock<os::mutex>, std::span<const TripComputer::DisplayTripLogEntry>>
 TripComputer::GetDisplayLog()
 {
     auto lock = std::unique_lock(m_log_mutex);
@@ -283,7 +283,7 @@ TripComputer::GetRecentEntries()
     m_display_recent_entries = {};
     m_display_recent_entries.clear();
 
-    std::lock_guard<etl::mutex> lock(m_log_mutex);
+    auto lock = std::lock_guard(m_log_mutex);
     for (const auto& entry : m_recent_entries)
     {
         m_display_recent_entries.push_back(entry);

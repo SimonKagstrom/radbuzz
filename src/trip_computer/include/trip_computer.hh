@@ -3,6 +3,7 @@
 #include "application_state.hh"
 #include "pooled_thread_base.hh"
 #include "messages.hh"
+#include "mutex.hh"
 #include "os/memory.hh"
 #include "post_office.hh"
 #include "trip_computer.hh"
@@ -46,7 +47,7 @@ public:
 
     explicit TripComputer(ApplicationState& app_state, PostOffice<MSG::AllMessages>& post_office);
 
-    std::pair<std::unique_lock<etl::mutex>, std::span<const DisplayTripLogEntry>> GetDisplayLog();
+    std::pair<std::unique_lock<os::mutex>, std::span<const DisplayTripLogEntry>> GetDisplayLog();
     std::span<const RecentEntry> GetRecentEntries();
 
     const TripLogEntry& Entry(LogHandle handle) const final
@@ -116,5 +117,5 @@ private:
 
     RecentHistogramEntry m_current_histogram_entry {};
 
-    etl::mutex m_log_mutex;
+    os::mutex m_log_mutex;
 };
