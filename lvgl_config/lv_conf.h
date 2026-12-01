@@ -67,14 +67,30 @@
  * WIDGETS
  *================*/
 
+/* Unused, which saves flash and keeps them out of the stack usage report. Used are button,
+ * canvas, image, keyboard (needs buttonmatrix and textarea), label, msgbox, roller and switch */
 #define LV_USE_ANIMIMG    0
+#define LV_USE_ARC        0
+#define LV_USE_ARCLABEL   0
+#define LV_USE_BAR        0
 #define LV_USE_CALENDAR   0
 #define LV_USE_CHART      0
 #define LV_USE_CHECKBOX   0
 #define LV_USE_DROPDOWN   0
+#define LV_USE_IMAGEBUTTON 0
 #define LV_USE_LED        0
+#define LV_USE_LINE       0
+#define LV_USE_LIST       0
+#define LV_USE_MENU       0
+#define LV_USE_SCALE      0
+#define LV_USE_SLIDER     0
+#define LV_USE_SPAN       0
+#define LV_USE_SPINBOX    0
+#define LV_USE_SPINNER    0
 #define LV_USE_TABLE      0
 #define LV_USE_TABVIEW    0
+#define LV_USE_TILEVIEW   0
+#define LV_USE_WIN        0
 
 /*==================
  * THEMES
