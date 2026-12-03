@@ -19,7 +19,7 @@ For the encoder board:
 
 ```
 kicad-cli pcb export step --subst-models \
-    --user-origin 36.25x76mm \
+    --user-origin 39.5x76mm \
     -f -o encoder_board.step encoder_board/encoder_board.kicad_pcb
 ```
 
