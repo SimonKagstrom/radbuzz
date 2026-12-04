@@ -15,7 +15,7 @@ public:
 
 private:
     // Left to right
-    enum class Choice
+    enum class Choice : uint8_t
     {
         kDecline,
         kAccept,

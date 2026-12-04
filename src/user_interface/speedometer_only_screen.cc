@@ -150,7 +150,7 @@ SpeedometerOnlyScreen::SpeedometerOnlyScreen(UserInterface& parent)
     m_current_histogram_bar_label = ui::CreateLabel(m_histogram, nullptr, "•");
     lv_obj_set_style_text_align(m_current_histogram_bar_label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
 
-    for (auto i = 0; i < m_recent_entry_labels.size(); ++i)
+    for (auto i = 0u; i < m_recent_entry_labels.size(); ++i)
     {
         for (auto label : {&m_recent_entry_labels[i], &m_recent_entry_horizontal_labels[i]})
         {

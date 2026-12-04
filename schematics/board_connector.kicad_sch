@@ -1897,6 +1897,16 @@
 			(embedded_fonts no)
 		)
 	)
+	(text "Reserved for TP_INT"
+		(exclude_from_sim no)
+		(at 123.444 67.31 0)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+		(uuid "7f0409f9-e529-4a5c-b38c-ac03a1565c29")
+	)
 	(junction
 		(at 130.81 121.92)
 		(diameter 0)

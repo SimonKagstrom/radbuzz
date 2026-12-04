@@ -79,7 +79,7 @@ void
 TripComputer::OnStartup()
 {
     m_free_log_entries.reserve(kNumberOfTripLogEntries);
-    for (auto i = 0; i < kNumberOfTripLogEntries; i++)
+    for (auto i = 0u; i < kNumberOfTripLogEntries; i++)
     {
         m_free_log_entries.push_back(i);
     }

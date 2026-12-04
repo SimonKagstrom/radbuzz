@@ -14,6 +14,8 @@ project (radbuzz_waveshare_p4_4_3 LANGUAGES CXX C ASM)
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 23)
 
+add_compile_options(-Wall)
+
 include(../idf_compile_options.cmake)
 include(../../external/libmaelir/cmake/stack_usage.cmake)
 stack_usage_analysis(${CMAKE_PROJECT_NAME}.elf WARNING_LIMIT 1024 COUNT 5)

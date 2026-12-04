@@ -47,7 +47,8 @@ DecodePng(std::span<const std::byte> png_data, StandaloneImage& out)
         return false;
     }
 
-    if (out.Width() == png->getWidth() && out.Height() == png->getHeight())
+    if (out.Width() == static_cast<uint32_t>(png->getWidth()) &&
+        out.Height() == static_cast<uint32_t>(png->getHeight()))
     {
         DecodeHelper priv(*png, out.WritableData16());
         rc = png->decode((void*)&priv, 0);

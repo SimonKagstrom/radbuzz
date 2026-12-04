@@ -58,11 +58,6 @@ main(int argc, char* argv[])
     {
         seed = parser.value("seed").toInt();
     }
-    bool updated = false;
-    if (parser.isSet("updated"))
-    {
-        updated = true;
-    }
     const auto use_ble = parser.isSet("ble");
 
     auto scheduler = std::make_unique<os::OpportunisticSchedulerThread>();
