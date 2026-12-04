@@ -15,8 +15,9 @@ convert_font(radbuzz_font_22
     ${GENERAL_FONT}
     22
     # ASCII, Latin-1 (Western European) and Latin Extended-A (Central European, Baltic,
-    # Turkish), plus Romanian ȘșȚț
-    0x20-0x7F,0xA0-0x17F,0x218-0x21B
+    # Turkish), plus Romanian ȘșȚț. Chivo lacks the dot operator ⋅ (U+22C5, used by e.g.
+    # Google Calendar), so render it with the middle dot · (U+B7) glyph
+    0x20-0x7F,0xA0-0x17F,0x218-0x21B,0xB7=>0x22C5
     # Typographic quotes/dashes, bullet, ellipsis, euro
     "–—‘’‚“”„•…€"
 )
