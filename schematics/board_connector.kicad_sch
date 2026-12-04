@@ -1897,16 +1897,6 @@
 			(embedded_fonts no)
 		)
 	)
-	(text "TP_INT via bodge wire TP2"
-		(exclude_from_sim no)
-		(at 121.158 105.664 0)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-		)
-		(uuid "2027a753-6d6b-40c4-b7f2-09e6020483fe")
-	)
 	(junction
 		(at 130.81 121.92)
 		(diameter 0)
@@ -1992,16 +1982,16 @@
 		(uuid "dd3e046d-ae4e-4fac-a3d8-c0efd6ff3f99")
 	)
 	(no_connect
+		(at 134.62 105.41)
+		(uuid "102741b3-31ff-4cdf-90c2-dade9ed37dd8")
+	)
+	(no_connect
 		(at 147.32 69.85)
 		(uuid "189d0c91-3575-457b-8851-9ad104b97381")
 	)
 	(no_connect
-		(at 134.62 105.41)
-		(uuid "18bc1d99-07fa-4ad1-a093-5abd469f78ed")
-	)
-	(no_connect
-		(at 134.62 72.39)
-		(uuid "5debea65-e14c-4c62-aeb2-15be0f9a632d")
+		(at 134.62 67.31)
+		(uuid "4ac60f35-e1ac-485e-b717-9df3a09319cc")
 	)
 	(no_connect
 		(at 147.32 90.17)
@@ -2183,16 +2173,6 @@
 	)
 	(wire
 		(pts
-			(xy 132.08 67.31) (xy 134.62 67.31)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "3725f36a-089d-48ad-841c-1f84650976f9")
-	)
-	(wire
-		(pts
 			(xy 134.62 107.95) (xy 130.81 107.95)
 		)
 		(stroke
@@ -2310,6 +2290,16 @@
 			(type default)
 		)
 		(uuid "689d91e0-1298-487b-a838-33a318b0eb50")
+	)
+	(wire
+		(pts
+			(xy 132.08 72.39) (xy 134.62 72.39)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "70952a73-c5a7-47c4-ba52-54ee162aa8b3")
 	)
 	(wire
 		(pts
@@ -2807,7 +2797,7 @@
 	)
 	(global_label "PWR_FAIL"
 		(shape input)
-		(at 132.08 67.31 180)
+		(at 132.08 72.39 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
@@ -2817,7 +2807,7 @@
 		)
 		(uuid "def0b337-99ff-4c5c-8f97-5eeb1d1b954b")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 120.3257 67.31 0)
+			(at 120.3257 72.39 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)

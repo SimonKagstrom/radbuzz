@@ -279,7 +279,12 @@
     "equivalence_files": []
   },
   "erc": {
-    "erc_exclusions": [],
+    "erc_exclusions": [
+      [
+        "isolated_pin_label|1206500|1054100|4b6d3adf-7534-4ed0-bd3e-d9776d5796fb|00000000-0000-0000-0000-000000000000|/cc7b00c3-2f97-4a85-8899-aaad2b7c8fc4/23a58882-3c9f-4004-9800-40cba7ee079b||",
+        ""
+      ]
+    ],
     "meta": {
       "version": 0
     },
