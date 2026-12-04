@@ -395,7 +395,7 @@ app_main(void)
     auto pin_a = std::make_unique<GpioEsp32>(kRotaryEncoderPinA);
     auto pin_b = std::make_unique<GpioEsp32>(kRotaryEncoderPinB);
 
-    auto touch = std::make_unique<TouchEsp32>(i2c_mst_config, GPIO_NUM_NC);
+    auto touch = std::make_unique<TouchEsp32>(i2c_mst_config, GPIO_NUM_2);
     auto rotary_encoder = std::make_unique<RotaryEncoder>(*pin_a, *pin_b);
     auto button_debouncer = std::make_unique<ButtonDebouncer>();
     auto debounced_button = button_debouncer->AddButton(

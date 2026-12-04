@@ -14,11 +14,16 @@ Input::Input(hal::IGpio& button, RotaryEncoder& rotary_encoder, hal::ITouch& tou
             Awake();
         });
 
-    m_touch_listener_cookie = touch.AttachIrqListener([this]() { Awake(); });
+    m_touch_listener_cookie = touch.AttachIrqListener([this]() { AwakeFromIsr(); });
     if (!m_touch_listener_cookie)
     {
         // If the touch doesn't support IRQ listeners, we'll just poll it in the main loop
         m_poll_interval = 50ms;
+        printf("Warning: touch screen will be polled\n");
+    }
+    else
+    {
+        printf("Using interrupt-driven touch screen\n");
     }
 }
 
