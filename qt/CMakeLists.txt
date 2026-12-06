@@ -37,7 +37,6 @@ find_package(Qt6 REQUIRED COMPONENTS Widgets Network)
 add_subdirectory(.. radbuzz)
 add_subdirectory(../external/libmaelir/ports/qt libradbuzz_qt)
 add_subdirectory(wifi_client_host)
-add_subdirectory(ble_server_qt)
 
 
 add_library(filesystem_implementation ALIAS std_filesystem)

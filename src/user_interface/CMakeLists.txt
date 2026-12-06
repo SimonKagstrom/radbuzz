@@ -3,7 +3,8 @@ include(FetchContent)
 FetchContent_Declare(
   chivo_fonts
   GIT_REPOSITORY https://github.com/Omnibus-Type/Chivo.git
-  GIT_TAG        dc61c468d79781eb5183426e88e844af16cdc3e5
+  GIT_TAG        384c6d3ad00f76be6f76f998a310335e3eb460a2
+  GIT_SHALLOW    TRUE
 )
 FetchContent_MakeAvailable(chivo_fonts)
 

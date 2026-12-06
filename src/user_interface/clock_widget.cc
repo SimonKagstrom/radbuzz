@@ -1,6 +1,6 @@
 #include "clock_widget.hh"
 
-#include "clock_string.hh"
+#include "time_string.hh"
 #include "ui_style.hh"
 
 namespace
@@ -10,9 +10,6 @@ namespace
 constexpr int32_t kCornerRadius = 12;
 constexpr int32_t kHorizontalPadding = 12;
 constexpr int32_t kBottomPadding = 4;
-
-// The time arrives from the phone or GPS, which the UI doesn't listen to
-constexpr auto kInvalidRecheckTime = 5s;
 
 } // namespace
 
@@ -29,21 +26,15 @@ ClockWidget::ClockWidget(lv_obj_t* parent)
     lv_obj_set_hidden(m_box, true);
 }
 
-std::optional<milliseconds>
+void
 ClockWidget::Update(ApplicationState& state, bool show)
 {
-    if (!show || !state.Get<AS::configuration::show_clock>())
-    {
-        lv_obj_set_hidden(m_box, true);
-        return std::nullopt;
-    }
-
-    // Not known yet
+    // Not known yet, if 0
     const auto utc = state.Get<AS::clock>();
-    if (utc == 0)
+    if (!show || !state.Get<AS::configuration::show_clock>() || utc == 0)
     {
         lv_obj_set_hidden(m_box, true);
-        return kInvalidRecheckTime;
+        return;
     }
 
     // Only redraw when the minute changes
@@ -53,6 +44,4 @@ ClockWidget::Update(ApplicationState& state, bool show)
         lv_label_set_text(m_label, m_text.c_str());
     }
     lv_obj_set_hidden(m_box, false);
-
-    return seconds(SecondsToNextMinute(utc));
 }

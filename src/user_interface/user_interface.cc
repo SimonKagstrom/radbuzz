@@ -114,7 +114,8 @@ UserInterface::UserInterface(hal::IDisplay& display,
                                               AS::is_moving,
                                               AS::wh_consumed,
                                               AS::wh_regenerated,
-                                              AS::call_ongoing>(GetSemaphore());
+                                              AS::call_ongoing,
+                                              AS::clock>(GetSemaphore());
     m_cache_listener = m_image_cache.ListenToChanges(GetSemaphore());
     m_mailbox = m_post_office.Subscribe<MSG::incoming_call,
                                         MSG::tile_loaded,
@@ -606,7 +607,7 @@ UserInterface::OnActivation()
                                   side_pane_shown ? SidePane::kWidth : 0);
     m_navigation->Update(
         m_state, m_current_screen->ShowsNavigation(), side_pane_shown ? SidePane::kWidth : 0);
-    const auto clock_update_time = m_clock->Update(m_state, OnMapScreen() || OnSpeedometerScreen());
+    m_clock->Update(m_state, OnMapScreen() || OnSpeedometerScreen());
     PlaceStatusIndicators();
     for (auto& indicator : m_indicators)
     {
@@ -628,19 +629,10 @@ UserInterface::OnActivation()
         bubble->Update();
     }
 
-    // The UI doesn't listen to the clock, so wake up when the shown minute changes
-    auto with_clock = [&clock_update_time](std::optional<milliseconds> time) {
-        if (!clock_update_time)
-        {
-            return time;
-        }
-        return time ? std::min(*time, *clock_update_time) : clock_update_time;
-    };
-
     if (auto time_before = os::GetTimeStampRaw(); m_next_redraw_time > time_before)
     {
         // Wait for the next redraw
-        return with_clock(milliseconds(m_next_redraw_time - time_before));
+        return milliseconds(m_next_redraw_time - time_before);
     }
     auto delay = lv_timer_handler();
     m_next_redraw_time = os::GetTimeStampRaw() + delay;
@@ -649,10 +641,10 @@ UserInterface::OnActivation()
         // Half a second of activity on input (for animations)
         lv_display_get_inactive_time(m_lvgl_display) < 500)
     {
-        return with_clock(milliseconds(delay));
+        return milliseconds(delay);
     }
 
-    return with_clock(std::nullopt);
+    return std::nullopt;
 }
 
 void

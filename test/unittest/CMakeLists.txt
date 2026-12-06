@@ -50,7 +50,6 @@ add_executable(unittest_radbuzz
     test_app_simulator.cc
     test_application_state.cc
     test_buzz_handler.cc
-    test_clock_string.cc
     test_distance_string.cc
     test_double_tap_detector.cc
     test_gps_reader.cc
