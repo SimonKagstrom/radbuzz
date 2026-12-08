@@ -4,6 +4,7 @@
 #include "ui_style.hh"
 
 #include <radbuzz_turn_symbols_60.h>
+#include <radbuzz_turn_symbols_60_symbols.hh>
 
 namespace
 {
@@ -22,9 +23,6 @@ constexpr auto kIconY = 16;
 constexpr auto kNameY = kIconY + 60 + 24;
 constexpr auto kNumberY = kNameY + 22 + 12;
 
-// "call" (0xe0b0) from the turn symbols font
-constexpr auto kPhoneIcon = "\xEE\x82\xB0";
-
 } // namespace
 
 IncomingCallScreen::IncomingCallScreen(UserInterface& parent)
@@ -32,7 +30,8 @@ IncomingCallScreen::IncomingCallScreen(UserInterface& parent)
 {
     ui::StyleScreen(m_screen);
 
-    m_phone_icon_label = ui::CreateLabel(m_screen, &radbuzz_turn_symbols_60, kPhoneIcon);
+    m_phone_icon_label =
+        ui::CreateLabel(m_screen, &radbuzz_turn_symbols_60, radbuzz_turn_symbols_60_symbols::kCall);
     lv_obj_align(m_phone_icon_label, LV_ALIGN_TOP_MID, kCenterXOffset, kIconY);
 
     for (auto label : {&m_name_label, &m_number_label})

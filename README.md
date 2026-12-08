@@ -54,7 +54,7 @@ First install the `eim` tool (the esp-idf installation manager).
 eim install -i v6.1
 source $HOME/.espressif/tools/activate_idf_v6.1.sh
 npm i lv_font_conv -g
-pip3 install jinja2 pyyaml
+pip3 install jinja2 pyyaml fonttools
 ```
 
 ## Build (target)
@@ -75,7 +75,7 @@ Install the same lvgl/Python dependencies as on target:
 
 ```
 npm i lv_font_conv -g
-pip3 install jinja2 pyyaml
+pip3 install jinja2 pyyaml fonttools
 ```
 
 And then:

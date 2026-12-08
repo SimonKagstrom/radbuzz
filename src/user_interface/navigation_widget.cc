@@ -7,42 +7,33 @@
 #include <array>
 #include <fmt/format.h>
 #include <radbuzz_turn_symbols_60.h>
+#include <radbuzz_turn_symbols_60_symbols.hh>
 
 namespace
 {
 
-consteval auto
-ToUtf8(uint32_t code_point)
-{
-    // Null-terminated, for use as a C string
-    std::array<char, 4> out {};
+using namespace radbuzz_turn_symbols_60_symbols;
 
-    out[0] = static_cast<char>(0xE0 | (code_point >> 12));
-    out[1] = static_cast<char>(0x80 | ((code_point >> 6) & 0x3F));
-    out[2] = static_cast<char>(0x80 | (code_point & 0x3F));
-
-    return out;
-}
 constexpr auto kTurnSymbolStrings = std::array {
-    std::array<char, 4> {'\0'},
-    ToUtf8(0xe0c8), // kDestination
-    ToUtf8(0xeb95), // kStraight
-    ToUtf8(0xebab), // kTurnRight
-    ToUtf8(0xeba6), // kTurnLeft
-    ToUtf8(0xebaa), // kTurnSharpRight
-    ToUtf8(0xeba7), // kTurnSharpLeft
-    ToUtf8(0xeb9a), // kTurnSlightRight
-    ToUtf8(0xeba4), // kTurnSlightLeft
-    ToUtf8(0xeba2), // kUturnRight
-    ToUtf8(0xeba1), // kUturnLeft
-    ToUtf8(0xeb96), // kRampRight
-    ToUtf8(0xeb9c), // kRampLeft
-    ToUtf8(0xebac), // kForkRight
-    ToUtf8(0xeba0), // kForkLeft
-    ToUtf8(0xeb95), // kRoundaboutStraight (same as straight)
-    ToUtf8(0xeba3), // kRoundaboutRight
-    ToUtf8(0xeb99), // kRoundaboutLeft
-    ToUtf8(0xeb98), // kMerge
+    "",
+    kLocationOn, // kDestination
+    kStraight,
+    kTurnRight,
+    kTurnLeft,
+    kTurnSharpRight,
+    kTurnSharpLeft,
+    kTurnSlightRight,
+    kTurnSlightLeft,
+    kUTurnRight,
+    kUTurnLeft,
+    kRampRight,
+    kRampLeft,
+    kForkRight,
+    kForkLeft,
+    kStraight, // kRoundaboutStraight
+    kRoundaboutRight,
+    kRoundaboutLeft,
+    kMerge,
 };
 
 static_assert(kTurnSymbolStrings.size() == static_cast<size_t>(TurnSymbol::kValueCount));
@@ -120,7 +111,7 @@ NavigationWidget::Update(ApplicationState& state, bool show, int32_t left_x)
         auto turn = std::to_underlying(state.Get<AS::navigation::turn_symbol>());
         if (turn < kTurnSymbolStrings.size())
         {
-            lv_label_set_text(m_current_turn_symbol, kTurnSymbolStrings[turn].data());
+            lv_label_set_text(m_current_turn_symbol, kTurnSymbolStrings[turn]);
         }
     }
 }

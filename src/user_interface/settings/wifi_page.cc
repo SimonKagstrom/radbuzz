@@ -2,41 +2,35 @@
 
 #include <radbuzz_font_16.h>
 #include <radbuzz_wifi_symbols_22.h>
+#include <radbuzz_wifi_symbols_22_symbols.hh>
 #include <string>
 
 namespace
 {
 
-// Material Symbols, see radbuzz_wifi_symbols_22
-constexpr auto kCheckIcon = "\xEE\x97\x8A";
-constexpr auto kLockIcon = "\xEE\xA2\x97";
-constexpr auto kSignal0Icon = "\xEF\x82\xB0";
-constexpr auto kSignal1Icon = "\xEE\xAF\xA4";
-constexpr auto kSignal2Icon = "\xEE\xAF\x96";
-constexpr auto kSignal3Icon = "\xEE\xAF\xA1";
-constexpr auto kSignal4Icon = "\xEE\x87\x98";
+using namespace radbuzz_wifi_symbols_22_symbols;
 
 const char*
 SignalIcon(int8_t rssi)
 {
     if (rssi >= -55)
     {
-        return kSignal4Icon;
+        return kSignalWifi4Bar;
     }
     if (rssi >= -67)
     {
-        return kSignal3Icon;
+        return kNetworkWifi3Bar;
     }
     if (rssi >= -78)
     {
-        return kSignal2Icon;
+        return kNetworkWifi2Bar;
     }
     if (rssi >= -89)
     {
-        return kSignal1Icon;
+        return kNetworkWifi1Bar;
     }
 
-    return kSignal0Icon;
+    return kSignalWifi0Bar;
 }
 
 } // namespace
@@ -160,11 +154,11 @@ WifiPage::AddNetwork(const WifiNetworkListEntry& network)
     std::string icons;
     if (network.connected)
     {
-        icons += kCheckIcon;
+        icons += kCheck;
     }
     if (network.type == MSG::WifiType::kSecured)
     {
-        icons += kLockIcon;
+        icons += kLock;
     }
     if (network.rssi)
     {

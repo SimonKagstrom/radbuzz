@@ -47,12 +47,12 @@ convert_font(radbuzz_font_120
     ""
 )
 
-convert_font(radbuzz_turn_symbols_60
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../resources/MaterialSymbolsOutlined_FILL_GRAD_opsz_wght.ttf
-    60
-    # kDestination kStraight kTurnRight kTurnLeft kTurnSharpRight kTurnSharpLeft kTurnSlightRight kTurnSlightLeft kUturnRight kUturnLeft kRampRight kRampLeft kForkRight kForkLeft kRoundaboutRight kRoundaboutLeft kMerge (phone)
-    0xe0c8,0xeb95,0xebab,0xeba6,0xebaa,0xeba7,0xeb9a,0xeba4,0xeba2,0xeba1,0xeb96,0xeb9c,0xebac,0xeba0,0xeba3,0xeb99,0xeb98,0xe0b0
-    ""
+# The turn symbols (TurnSymbol), plus the phone for incoming calls
+convert_material_symbols(radbuzz_turn_symbols_60 60 4
+    ICONS
+        location_on straight turn_right turn_left turn_sharp_right turn_sharp_left
+        turn_slight_right turn_slight_left u_turn_right u_turn_left ramp_right ramp_left
+        fork_right fork_left roundabout_right roundabout_left merge call
 )
 
 convert_symbols(radbuzz_symbols_40
@@ -69,13 +69,11 @@ convert_symbols(radbuzz_symbols_22
     0xf015,0xf04C,0xf1eb,0xf293,0xf053,0xf054,0xf00c,0xf00d,0xf11c,0xf55a,0xf8a2,0xf06e,0xf070
 )
 
-# The wifi networks list, from Material Symbols:
-# check lock signal_wifi_0_bar network_wifi_1_bar network_wifi_2_bar network_wifi_3_bar signal_wifi_4_bar
-convert_font(radbuzz_wifi_symbols_22
-    ${CMAKE_CURRENT_SOURCE_DIR}/../../resources/MaterialSymbolsOutlined_FILL_GRAD_opsz_wght.ttf
-    22
-    0xe5ca,0xe897,0xf0b0,0xebe4,0xebd6,0xebe1,0xe1d8
-    ""
+# The wifi networks list
+convert_material_symbols(radbuzz_wifi_symbols_22 22 4
+    ICONS
+        check lock signal_wifi_0_bar network_wifi_1_bar network_wifi_2_bar network_wifi_3_bar
+        signal_wifi_4_bar
 )
 
 # Small font
