@@ -24,7 +24,7 @@ jobs:
             apt-get update
             apt-get install -y nodejs npm python3-pip
             npm i lv_font_conv -g
-            pip3 install jinja2 pyyaml
+            pip3 install jinja2 pyyaml fonttools
             cmake -GNinja -B build -DCMAKE_BUILD_TYPE=Release .
             cmake --build build --parallel
 
@@ -57,7 +57,7 @@ jobs:
       - name: Install codegen dependencies
         run: |
           npm i lv_font_conv -g
-          pip3 install jinja2 pyyaml
+          pip3 install jinja2 pyyaml fonttools
 
       - name: Configure unit test
         run: cmake -S test/unittest -B build-unittest -GNinja -DCMAKE_BUILD_TYPE=Debug
