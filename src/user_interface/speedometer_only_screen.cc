@@ -244,7 +244,7 @@ SpeedometerOnlyScreen::Update()
                       fmt::format("{}", m_parent.m_state.Get<AS::speed>()).c_str());
 
     lv_label_set_text(m_battery.value_label,
-                      fmt::format("{}", m_parent.m_state.Get<AS::battery_soc>()).c_str());
+                      fmt::format("{}", m_parent.m_state.Get<AS::battery::soc>()).c_str());
 
     const auto show_gps_speed = m_parent.m_state.Get<AS::configuration::show_gps_speed>();
     lv_obj_set_hidden(m_small_speedometer_label, !show_gps_speed);

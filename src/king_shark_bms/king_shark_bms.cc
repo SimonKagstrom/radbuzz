@@ -134,7 +134,7 @@ KingSharkBms::HandlePacket(std::span<const uint8_t> p)
     // Reply to an information packet (0x16). TODO: Fix this ugly crudeness
     if (p.size() >= 0x29 && p[0] == 0x16)
     {
-        auto ps = m_state.CheckoutPartialSnapshot<AS::bms_data, AS::battery_soc>();
+        auto ps = m_state.CheckoutPartialSnapshot<AS::bms_data, AS::battery::soc>();
         auto& bms_data = ps.GetWritableReference<AS::bms_data>();
 
         bms_data.valid = true;
@@ -143,7 +143,7 @@ KingSharkBms::HandlePacket(std::span<const uint8_t> p)
         bms_data.bms_temperature = p[8]; // Other temperature
 
         // We now control the SoC
-        ps.Set<AS::battery_soc>(bms_data.soc);
+        ps.Set<AS::battery::soc>(bms_data.soc);
 
         // Invalidate if there are no more replies from the BMS
         m_invalidate_timer = StartTimer(10s, [this]() {

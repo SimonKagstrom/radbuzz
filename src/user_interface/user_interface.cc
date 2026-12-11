@@ -102,7 +102,7 @@ UserInterface::UserInterface(hal::IDisplay& display,
 {
     // Probably should listen to a few others, but many are bulk-updated.
     m_state_listener = m_state.AttachListener<AS::pixel_position,
-                                              AS::battery_soc,
+                                              AS::battery::soc,
                                               AS::odometer,
                                               AS::bluetooth_connected,
                                               AS::wifi_connected,

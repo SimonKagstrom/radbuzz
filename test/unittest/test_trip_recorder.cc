@@ -221,7 +221,7 @@ TEST_CASE_FIXTURE(Fixture, "nothing is recorded while standing still")
 TEST_CASE_FIXTURE(Fixture, "GPS fixes are recorded as JSON lines")
 {
     state.Set<AS::current_power_w>(-1234);
-    state.Set<AS::battery_soc>(76);
+    state.Set<AS::battery::soc>(76);
 
     Fix(kUtc);
     FixAt(kUtc + 1, {-33.935, -18.4245}, 12.25);

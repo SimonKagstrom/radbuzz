@@ -220,7 +220,7 @@ TEST_CASE_FIXTURE(Fixture, "the King Shark BMS is polled for information")
                 CHECK(bms_data->soc == 0x23);
                 CHECK(bms_data->highest_cell_temp == 0x13);
                 CHECK(bms_data->bms_temperature == 0x15);
-                CHECK(state.Get<AS::battery_soc>() == 0x23);
+                CHECK(state.Get<AS::battery::soc>() == 0x23);
             }
 
             AND_WHEN("it stops replying")

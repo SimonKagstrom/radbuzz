@@ -189,7 +189,7 @@ TripMeterScreen::Update()
             const int wh_percent_used =
                 (consumed_wh / static_cast<float>(battery::FullPackWh(m_parent.m_state))) * 100.0f;
 
-            value_text = fmt::format("{}", m_parent.m_state.Get<AS::battery_soc>());
+            value_text = fmt::format("{}", m_parent.m_state.Get<AS::battery::soc>());
             lv_label_set_text(row.second_column->value, fmt::format("{}", wh_percent_used).c_str());
             break;
         }

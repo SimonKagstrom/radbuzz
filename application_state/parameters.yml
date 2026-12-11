@@ -6,7 +6,7 @@ cpp_includes:
   - "time.hh"
 
 
-# Navigation, calls and battery_soc are in libmaelir's gadget_bridge.yml
+# Navigation and calls are in libmaelir's gadget_bridge.yml, battery::soc in parameters_common.yml
 parameters:
   # The wifi network currently connected to, empty when not connected
   connected_wifi_ssid:

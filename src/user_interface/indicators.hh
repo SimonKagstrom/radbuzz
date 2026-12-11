@@ -20,7 +20,7 @@ public:
 
     void Update(ApplicationState& state) final
     {
-        const uint8_t battery_soc = state.Get<AS::battery_soc>();
+        const uint8_t battery_soc = state.Get<AS::battery::soc>();
         const char* bms_text = "#4CAF50 •#";
 
         if (battery_soc > 90)

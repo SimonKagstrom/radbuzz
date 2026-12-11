@@ -187,7 +187,7 @@ TripRecorder::Record(const GpsData& data)
     m_buffer += R"(,"power":)";
     AppendInteger(m_buffer, m_state.Get<AS::current_power_w>());
     m_buffer += R"(,"soc":)";
-    AppendInteger(m_buffer, m_state.Get<AS::battery_soc>());
+    AppendInteger(m_buffer, m_state.Get<AS::battery::soc>());
     m_buffer += "}\n";
 
     if (m_buffer.size() >= kBufferSize)

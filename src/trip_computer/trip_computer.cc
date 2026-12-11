@@ -194,7 +194,7 @@ TripComputer::UpdateRecentEntries(uint32_t odometer)
 void
 TripComputer::UpdateRange()
 {
-    auto soc = m_state.Get<AS::battery_soc>();
+    auto soc = m_state.Get<AS::battery::soc>();
     if (m_last_soc == soc)
     {
         // No need to update the range
@@ -244,7 +244,7 @@ TripComputer::UpdateSoc(uint16_t millivolts)
 
     if (m_millivolt_history.empty() && m_state.Get<AS::demo_mode>() == false)
     {
-        m_state.Set<AS::battery_soc>(InterpolateSoc(millivolts, battery_cell_series));
+        m_state.Set<AS::battery::soc>(InterpolateSoc(millivolts, battery_cell_series));
     }
 
     if (m_state.Get<AS::current_power_w>() > kBatterySenseLimit)
@@ -256,14 +256,14 @@ TripComputer::UpdateSoc(uint16_t millivolts)
     m_millivolt_history.push(millivolts);
     if (m_millivolt_history.full())
     {
-        auto qw = m_state.CheckoutQueuedWriter<AS::battery_soc>();
+        auto qw = m_state.CheckoutQueuedWriter<AS::battery::soc>();
 
         auto soc = InterpolateSoc(
             std::accumulate(m_millivolt_history.begin(), m_millivolt_history.end(), 0u) /
                 m_millivolt_history.size(),
             battery_cell_series);
 
-        qw.Set<AS::battery_soc>(soc);
+        qw.Set<AS::battery::soc>(soc);
 
         // Discard the oldest
         m_millivolt_history.pop();

@@ -121,7 +121,7 @@ AppSimulator::OnActivation()
                                                        AS::gps_status,
                                                        AS::gps_utc,
                                                        AS::controller_temperature,
-                                                       AS::battery_soc,
+                                                       AS::battery::soc,
                                                        AS::bms_data>();
     if (m_bresenham_iterator != m_bresenham.end())
     {
@@ -256,7 +256,7 @@ AppSimulator::OnActivation()
     // A second per step, so that time runs faster than in reality
     qw.Set<AS::gps_utc>(++m_utc);
     qw.Set<AS::controller_temperature>(controller_temperature);
-    qw.Set<AS::battery_soc>(m_soc);
+    qw.Set<AS::battery::soc>(m_soc);
     qw.Set<AS::bms_data>(bms);
 
     return 50ms +
