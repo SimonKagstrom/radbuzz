@@ -22,7 +22,7 @@ VescCanBusHandler::VescCanBusHandler(hal::ICan& bus, ApplicationState& app_state
     : m_bus(bus)
     , m_state(app_state)
     , m_state_cache(app_state)
-    , m_state_listener(m_state.AttachListener<AS::configuration::profile>(GetSemaphore()))
+    , m_state_listener(m_state.AttachListener<AS::configuration::profile>(GetNotifier()))
 {
     m_vesc_can_state = new VescCanState();
 }
@@ -35,7 +35,7 @@ VescCanBusHandler::~VescCanBusHandler()
 void
 VescCanBusHandler::OnStartup()
 {
-    m_bus_listener = m_bus.Start(GetSemaphore());
+    m_bus_listener = m_bus.Start(GetNotifier());
 
 
     // storage.cc has loaded these before the thread start, so set here

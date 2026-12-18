@@ -56,10 +56,10 @@ TripRecorder::TripRecorder(ApplicationState& state,
                            Filesystem& filesystem)
     : m_state(state)
     , m_filesystem(filesystem)
-    , m_listener(m_state.AttachListener<AS::pixel_position, AS::is_moving>(GetSemaphore()))
+    , m_listener(m_state.AttachListener<AS::pixel_position, AS::is_moving>(GetNotifier()))
     , m_state_cache(m_state)
     , m_post_office(post_office)
-    , m_mailbox(m_post_office.Subscribe<MSG::reset_trip>(GetSemaphore()))
+    , m_mailbox(m_post_office.Subscribe<MSG::reset_trip>(GetNotifier()))
 {
     m_buffer.reserve(kBufferSize + kMaxLineSize);
 }

@@ -75,8 +75,8 @@ TraccarUploader::TraccarUploader(ApplicationState& state,
     : m_state(state)
     , m_filesystem(filesystem)
     , m_https_client(https_client)
-    , m_listener(m_state.AttachListener<AS::wifi_connected>(GetSemaphore()))
-    , m_mailbox(post_office.Subscribe<MSG::new_compacted_trip>(GetSemaphore()))
+    , m_listener(m_state.AttachListener<AS::wifi_connected>(GetNotifier()))
+    , m_mailbox(post_office.Subscribe<MSG::new_compacted_trip>(GetNotifier()))
 {
 }
 

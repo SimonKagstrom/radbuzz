@@ -8,7 +8,7 @@ SpeedometerHandler::SpeedometerHandler(hal::IStepperMotor& motor,
     , m_zero_to_max_steps(zero_to_max_steps)
     , m_state_listener(m_state.AttachListener<AS::speed,
                                               AS::configuration::max_speedometer_speed,
-                                              AS::configuration::speedometer_type>(GetSemaphore()))
+                                              AS::configuration::speedometer_type>(GetNotifier()))
 {
 }
 

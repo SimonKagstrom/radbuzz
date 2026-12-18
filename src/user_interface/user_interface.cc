@@ -115,8 +115,8 @@ UserInterface::UserInterface(hal::IDisplay& display,
                                               AS::wh_consumed,
                                               AS::wh_regenerated,
                                               AS::call_ongoing,
-                                              AS::clock>(GetSemaphore());
-    m_cache_listener = m_image_cache.ListenToChanges(GetSemaphore());
+                                              AS::clock>(GetNotifier());
+    m_cache_listener = m_image_cache.ListenToChanges(GetNotifier());
     m_mailbox = m_post_office.Subscribe<MSG::incoming_call,
                                         MSG::tile_loaded,
                                         MSG::call_ended,
@@ -124,7 +124,7 @@ UserInterface::UserInterface(hal::IDisplay& display,
                                         MSG::dismiss_message,
                                         MSG::message,
                                         MSG::show_about,
-                                        MSG::wifi_scan_result>(GetSemaphore());
+                                        MSG::wifi_scan_result>(GetNotifier());
 
     // Context: Interrupt/anoteher thread
     m_input_listener = m_input.AttachListener([this](auto event) {

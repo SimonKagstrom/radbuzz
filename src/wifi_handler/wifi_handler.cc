@@ -16,7 +16,7 @@ WifiHandler::WifiHandler(ApplicationState& state,
     , m_post_office(post_office)
     , m_filesystem(filesystem)
     , m_wifi_client(wifi_client)
-    , m_state_listener(m_state.AttachListener<AS::wifi::networks, AS::is_moving>(GetSemaphore()))
+    , m_state_listener(m_state.AttachListener<AS::wifi::networks, AS::is_moving>(GetNotifier()))
     , m_state_cache(m_state)
     , m_mailbox(m_post_office.Subscribe<MSG::start_wifi_scan, MSG::wifi_connect>(GetNotifier()))
 {

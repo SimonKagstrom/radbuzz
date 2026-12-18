@@ -63,7 +63,7 @@ TileCache::TileCache(ApplicationState& application_state,
     , m_filesystem(filesystem)
     , m_https_client(https_client)
     , m_state_listener(
-          m_state.AttachListener<AS::pixel_position, AS::configuration::tile_style>(GetSemaphore()))
+          m_state.AttachListener<AS::pixel_position, AS::configuration::tile_style>(GetNotifier()))
     , m_state_cache(m_state)
     , m_regions(kRegionConfigurations)
     , m_web_thread(std::make_unique<WebThread>(*this))

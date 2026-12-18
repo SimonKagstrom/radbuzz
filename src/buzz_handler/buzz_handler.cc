@@ -24,7 +24,7 @@ BuzzHandler::BuzzHandler(hal::IGpio& left_buzzer,
     , m_state(app_state)
     , m_state_listener(
           m_state.AttachListener<AS::navigation::turn_symbol, AS::navigation::distance_to_next>(
-              GetSemaphore()))
+              GetNotifier()))
     , m_off_timer(StartTimer(0ms))
 {
 }
