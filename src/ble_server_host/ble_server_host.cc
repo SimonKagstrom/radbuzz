@@ -33,7 +33,22 @@ BleServerHost::Notify(hal::Uuid128Span uuid, std::span<const uint8_t> data)
 void
 BleServerHost::Start(IEventNotifier& notifier)
 {
-    m_connection_listener(true);
+    m_started = true;
+    if (m_enabled)
+    {
+        m_connection_listener(true);
+    }
+}
+
+void
+BleServerHost::SetEnabled(bool enabled)
+{
+    // "Connected" whilst enabled
+    if (m_started && enabled != m_enabled)
+    {
+        m_connection_listener(enabled);
+    }
+    m_enabled = enabled;
 }
 
 std::optional<milliseconds>

@@ -131,7 +131,7 @@ public:
 
     void Update(ApplicationState& state) final
     {
-        lv_obj_set_hidden(m_indicator_label, !state.Get<AS::bluetooth_connected>());
+        lv_obj_set_hidden(m_indicator_label, !state.Get<AS::bluetooth::connected>());
     }
 };
 

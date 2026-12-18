@@ -25,6 +25,8 @@ public:
 
     void Start(IEventNotifier& notifier) final;
 
+    void SetEnabled(bool enabled) final;
+
     std::optional<milliseconds> PollEvents() final;
 
     bool WritePeerCharacteristic(uint16_t conn_handle,
@@ -124,6 +126,8 @@ private:
 
     // Notified by NimBLE when there are events, instead of being polled
     bool m_event_driven {false};
+    // Advertise and accept the phone, see SetEnabled()
+    bool m_enabled {true};
 
     // Adaptations to the C interface
     uint8_t m_ble_addr_type {0};

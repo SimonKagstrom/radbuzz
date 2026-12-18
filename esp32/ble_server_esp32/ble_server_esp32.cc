@@ -694,8 +694,49 @@ BleServerEsp32::Start(IEventNotifier& notifier)
 }
 
 void
+BleServerEsp32::SetEnabled(bool enabled)
+{
+    if (enabled == m_enabled)
+    {
+        return;
+    }
+
+    m_enabled = enabled;
+    printf("BLE: %s\n", enabled ? "Enabled" : "Disabled");
+    // Not started yet, then advertises on sync if enabled
+    if (!ble_hs_synced())
+    {
+        return;
+    }
+
+    if (enabled)
+    {
+        if (m_server_conn_handle == BLE_HS_CONN_HANDLE_NONE && !ble_gap_adv_active())
+        {
+            AppAdvertise();
+        }
+        return;
+    }
+
+    if (ble_gap_adv_active())
+    {
+        ble_gap_adv_stop();
+    }
+    if (m_server_conn_handle != BLE_HS_CONN_HANDLE_NONE)
+    {
+        // Reported to the listener on the disconnect event
+        ble_gap_terminate(m_server_conn_handle, BLE_ERR_REM_USER_CONN_TERM);
+    }
+}
+
+void
 BleServerEsp32::AppAdvertise()
 {
+    if (!m_enabled)
+    {
+        return;
+    }
+
     // GAP - device name definition
     struct ble_hs_adv_fields fields;
     const char* device_name;
@@ -1186,6 +1227,11 @@ BleServerEsp32::BleGapEvent(struct ble_gap_event* event)
             {
                 // Reported as connected on subscribe, when the phone can receive notifications
                 m_server_conn_handle = event->connect.conn_handle;
+                if (!m_enabled)
+                {
+                    // Connected while advertising was being stopped
+                    ble_gap_terminate(m_server_conn_handle, BLE_ERR_REM_USER_CONN_TERM);
+                }
                 break;
             }
 
