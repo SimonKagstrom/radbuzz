@@ -1,6 +1,6 @@
 #include "app_simulator.hh"
 
-#include "gadget_bridge_protocol.hh"
+#include "gadget_bridge_navigation.hh"
 
 #include <algorithm>
 #include <array>
@@ -166,7 +166,7 @@ AppSimulator::OnActivation()
                                                           AS::trip::max_speed>();
 
     qw.Set<AS::navigation::next_street>(std::string(m_streets.back()));
-    qw.Set<AS::navigation::distance_to_next>(GadgetBridgeProtocol::RoundDistance(m_distance_left));
+    qw.Set<AS::navigation::distance_to_next>(gadget_bridge::RoundDistance(m_distance_left));
 
     // Always navigating in demo mode
     ps.Set<AS::navigation::active>(true);
