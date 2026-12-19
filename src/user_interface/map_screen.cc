@@ -112,12 +112,8 @@ MapScreen::DrawTripLines(lv_layer_t* layer)
     }
 }
 
-MapScreen::MapScreen(UserInterface& parent,
-                     ImageCache& image_cache,
-                     TileCache& tile_cache,
-                     uint8_t zoom)
+MapScreen::MapScreen(UserInterface& parent, TileCache& tile_cache, uint8_t zoom)
     : ScreenBase(parent, lv_obj_create(nullptr))
-    , m_image_cache(image_cache)
     , m_tile_cache(tile_cache)
     , m_touch_timer(m_parent.StartTimer(0ms))
     , m_zoom(zoom)

@@ -109,7 +109,7 @@ MainWindow::MainWindow(ApplicationState& application_state,
         m_wifi_client.SimulateConnectionLoss();
     });
 
-    connect(m_ui->startUpgradePushButton, &QPushButton::clicked, [this]() {
+    connect(m_ui->startUpgradePushButton, &QPushButton::clicked, []() {
         g_upgrade_started = true;
     });
 

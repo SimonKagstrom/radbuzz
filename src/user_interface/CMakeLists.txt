@@ -122,7 +122,6 @@ PUBLIC
     application_state
     base_thread
     display_properties
-    image_cache
     lvgl
     input
     tile_cache

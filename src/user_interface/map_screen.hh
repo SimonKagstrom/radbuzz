@@ -10,7 +10,7 @@
 class MapScreen : public UserInterface::ScreenBase
 {
 public:
-    MapScreen(UserInterface& parent, ImageCache& image_cache, TileCache& tile_cache, uint8_t zoom);
+    MapScreen(UserInterface& parent, TileCache& tile_cache, uint8_t zoom);
 
     void SetZoom(uint8_t zoom);
 
@@ -43,7 +43,6 @@ private:
 
     etl::vector<hal::BlitOperation, kMaxNumTilesX * kMaxNumTilesY> m_blit_ops;
 
-    ImageCache& m_image_cache;
     TileCache& m_tile_cache;
 
     SingleColorImage m_background {kBgSize, kBgSize, 2, 0x0000}; // Oversized for rotation

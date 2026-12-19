@@ -10,7 +10,6 @@
 #include "gpio_esp32.hh"
 #include "gps_reader.hh"
 #include "i2c_gps_esp32.hh"
-#include "image_cache.hh"
 #include "input.hh"
 #include "jd9365_display_esp32.hh"
 #include "nvm_esp32.hh"
@@ -434,7 +433,6 @@ app_main(void)
     // Devices / helper classes
     auto left_buzzer_gpio = std::make_unique<GpioEsp32>(kPinLeftBuzzer);
     auto right_buzzer_gpio = std::make_unique<GpioEsp32>(kPinRightBuzzer);
-    auto image_cache = std::make_unique<ImageCache>();
     //    auto uart1 = std::make_unique<UartEsp32>(UART_NUM_1,
     //                                              9600,
     //                                              GPIO_NUM_44,  // RX
@@ -485,7 +483,7 @@ app_main(void)
     //auto gps_reader = std::make_unique<GpsReader>(application_state, *gps);
     auto tile_cache = std::make_unique<TileCache>(
         application_state, pm->CreateFullPowerLock(), *filesystem, *https_client);
-    auto ble_handler = std::make_unique<BleHandler>(*ble_server, application_state, *image_cache);
+    auto ble_handler = std::make_unique<BleHandler>(*ble_server, application_state);
 
     constexpr auto kFullRotation = 2400;
 
@@ -499,7 +497,6 @@ app_main(void)
                                                           pm->CreateFullPowerLock(),
                                                           *input,
                                                           application_state,
-                                                          *image_cache,
                                                           *tile_cache,
                                                           *trip_computer);
 

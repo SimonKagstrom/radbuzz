@@ -85,7 +85,6 @@ UserInterface::UserInterface(hal::IDisplay& display,
                              OtaUpdater& ota_updater,
                              ApplicationState& state,
                              PostOffice<MSG::AllMessages>& post_office,
-                             ImageCache& cache,
                              TileCache& tile_cache,
                              TripComputer& trip_computer)
     : m_display(display)
@@ -95,7 +94,6 @@ UserInterface::UserInterface(hal::IDisplay& display,
     , m_ota_updater(ota_updater)
     , m_state(state)
     , m_post_office(post_office)
-    , m_image_cache(cache)
     , m_tile_cache(tile_cache)
     , m_trip_computer(trip_computer)
     , m_state_cache(m_state)
@@ -116,7 +114,6 @@ UserInterface::UserInterface(hal::IDisplay& display,
                                               AS::wh_regenerated,
                                               AS::call_ongoing,
                                               AS::clock>(GetNotifier());
-    m_cache_listener = m_image_cache.ListenToChanges(GetNotifier());
     m_mailbox = m_post_office.Subscribe<MSG::incoming_call,
                                         MSG::tile_loaded,
                                         MSG::call_ended,
@@ -253,7 +250,7 @@ UserInterface::OnStartup()
         LV_EVENT_SHORT_CLICKED,
         this);
 
-    m_map_screen = std::make_unique<MapScreen>(*this, m_image_cache, m_tile_cache, kDefaultZoom);
+    m_map_screen = std::make_unique<MapScreen>(*this, m_tile_cache, kDefaultZoom);
     m_trip_meter_screen = std::make_unique<TripMeterScreen>(*this);
     m_speedometer_only_screen = std::make_unique<SpeedometerOnlyScreen>(*this);
     m_settings_menu_screen = std::make_unique<SettingsMenuScreen>(*this);

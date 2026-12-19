@@ -10,7 +10,6 @@
 #include "hal/i_input.hh"
 #include "hal/i_pm.hh"
 #include "i_display_properties.hh"
-#include "image_cache.hh"
 #include "input.hh"
 #include "menu_screen.hh"
 #include "message_box.hh"
@@ -141,7 +140,6 @@ public:
                   OtaUpdater& ota_updater,
                   ApplicationState& state,
                   PostOffice<MSG::AllMessages>& post_office,
-                  ImageCache& cache,
                   TileCache& tile_cache,
                   TripComputer& trip_computer);
 
@@ -264,7 +262,6 @@ private:
     ApplicationState& m_state;
     PostOffice<MSG::AllMessages>& m_post_office;
 
-    ImageCache& m_image_cache;
     TileCache& m_tile_cache;
     TripComputer& m_trip_computer;
 
@@ -295,7 +292,6 @@ private:
     std::optional<hal::IInput::EventType> m_double_tap_event;
 
     ListenerCookie m_state_listener;
-    ListenerCookie m_cache_listener;
     ListenerCookie m_input_listener;
     std::unique_ptr<Mailbox<MSG::AllMessages>> m_mailbox;
 

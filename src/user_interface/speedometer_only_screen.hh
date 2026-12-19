@@ -110,8 +110,6 @@ private:
     Datum m_power;
     Datum m_consumption;
 
-    lv_obj_t* m_consumption_label {nullptr};
-
     bool m_laid_out_for_side_pane {false};
     bool m_laid_out_for_navigation {false};
 };

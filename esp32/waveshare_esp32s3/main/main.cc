@@ -6,7 +6,6 @@
 #include "filesystem.hh"
 #include "gpio_esp32.hh"
 #include "i2c_gps_esp32.hh"
-#include "image_cache.hh"
 #include "nvm_esp32.hh"
 #include "pm_esp32.hh"
 #include "rotary_encoder.hh"
@@ -263,7 +262,6 @@ app_main(void)
     left_buzzer_gpio->SetState(false);
     right_buzzer_gpio->SetState(false);
 
-    auto image_cache = std::make_unique<ImageCache>();
     //    auto uart1 = std::make_unique<UartEsp32>(UART_NUM_1,
     //                                              9600,
     //                                              GPIO_NUM_44,  // RX
@@ -303,12 +301,11 @@ app_main(void)
                                                   gps_reader->AttachListener(),
                                                   *filesystem,
                                                   *https_client);
-    auto ble_handler = std::make_unique<BleHandler>(*ble_server, application_state, *image_cache);
+    auto ble_handler = std::make_unique<BleHandler>(*ble_server, application_state);
     auto user_interface = std::make_unique<UserInterface>(*display,
                                                           pm->CreateFullPowerLock(),
                                                           application_state,
                                                           gps_reader->AttachListener(),
-                                                          *image_cache,
                                                           *tile_cache);
 
 

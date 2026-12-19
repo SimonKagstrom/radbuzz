@@ -14,7 +14,6 @@
 #include "gps_reader.hh"
 #include "httpd_ota_updater_esp32.hh"
 #include "i2c_gps_esp32.hh"
-#include "image_cache.hh"
 #include "input.hh"
 #include "job_pool_thread.hh"
 #include "king_shark_bms.hh"
@@ -385,7 +384,6 @@ app_main(void)
             },
     };
 
-    auto image_cache = std::make_unique<ImageCache>();
     auto filesystem = std::make_unique<Filesystem>("/sdcard/app_data/");
 
     auto https_client = std::make_unique<HttpsClient>();
@@ -420,7 +418,6 @@ app_main(void)
                                                           *ota_updater,
                                                           application_state,
                                                           post_office,
-                                                          *image_cache,
                                                           *tile_cache,
                                                           *trip_computer);
 

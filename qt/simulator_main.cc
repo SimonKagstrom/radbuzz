@@ -94,7 +94,6 @@ main(int argc, char* argv[])
         ble_server = std::make_unique<BleServerHost>();
     }
     auto ble_client = std::make_unique<BleClientHost>();
-    auto image_cache = std::make_unique<ImageCache>();
     auto filesystem = std::make_unique<Filesystem>("./app_data");
     auto https_client = std::make_unique<HttpsClient>();
     auto pm = std::make_unique<PmHost>();
@@ -140,7 +139,6 @@ main(int argc, char* argv[])
                                                           *ota_updater_thread,
                                                           application_state,
                                                           post_office,
-                                                          *image_cache,
                                                           *tile_cache,
                                                           *trip_computer);
 
