@@ -23,7 +23,7 @@ struct WifiConnectorStateData : WifiConnectStateMachineData
 
 // Connects to one network, with retries, for the Connecting state of the wifi handler. See
 // wifi_connect_state_machine.md
-class WifiConnector : public WifiConnectStateMachineBase<WifiConnectorStateData>
+class WifiConnector : public WifiConnectStateMachineBase<WifiConnector, WifiConnectorStateData>
 {
 public:
     enum class Result
@@ -41,7 +41,7 @@ public:
                   WifiSsidNetwork network);
 
     // Stops an ongoing connection attempt, e.g., when leaving for a requested network
-    ~WifiConnector() override;
+    ~WifiConnector();
 
     // Run the state machine
     Result EvaluateConnection();
@@ -49,24 +49,26 @@ public:
     const std::string& Ssid() const;
 
 private:
+    friend WifiConnectStateMachineBase;
+
     // Until there is an IP address, which also covers e.g., DHCP
     static constexpr auto kConnectTimeout = 13s;
     static constexpr auto kRetryConnectTime = 5s;
     static constexpr auto kMaxConnectRetries = 3;
 
     // WifiConnectStateMachineBase, see wifi_connect_state_machine.md
-    Connect::Next Evaluate(Connect& state) final;
-    Abort::Next Evaluate(Abort&) final;
-    RetryConnect::Next Evaluate(RetryConnect& state) final;
-    Succeeded::Next Evaluate(Succeeded&) final;
-    Failed::Next Evaluate(Failed&) final;
+    Connect::Next Evaluate(Connect& state);
+    Abort::Next Evaluate(Abort&);
+    RetryConnect::Next Evaluate(RetryConnect& state);
+    Succeeded::Next Evaluate(Succeeded&);
+    Failed::Next Evaluate(Failed&);
 
-    void Enter(Connect& state) final;
-    void Enter(Abort&) final;
-    void Enter(RetryConnect& state) final;
-    void Enter(Failed&) final;
+    void Enter(Connect& state);
+    void Enter(Abort&);
+    void Enter(RetryConnect& state);
+    void Enter(Failed&);
 
-    void OnTransition(State from, State to) final;
+    void OnTransition(State from, State to);
 
 
     hal::IWifiClient& m_wifi_client;

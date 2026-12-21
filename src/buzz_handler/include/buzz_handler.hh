@@ -34,33 +34,34 @@ struct BuzzHandlerStateData : BuzzHandlerStateMachineData
     };
 };
 
-class BuzzHandler
-    : public os::BaseThread
-    , public BuzzHandlerStateMachineBase<BuzzHandlerStateData>
+class BuzzHandler : public os::BaseThread,
+                    public BuzzHandlerStateMachineBase<BuzzHandler, BuzzHandlerStateData>
 {
 public:
     BuzzHandler(hal::IGpio& left_buzzer, hal::IGpio& right_buzzer, ApplicationState& app_state);
 
 private:
-    NoNavigation::Next Evaluate(NoNavigation&) final;
+    friend BuzzHandlerStateMachineBase;
 
-    void Enter(NewTurn&) final;
-    NewTurn::Next Evaluate(NewTurn&) final;
+    NoNavigation::Next Evaluate(NoNavigation&);
 
-    Far::Next Evaluate(Far&) final;
+    void Enter(NewTurn&);
+    NewTurn::Next Evaluate(NewTurn&);
 
-    void Enter(Near&) final;
-    Near::Next Evaluate(Near&) final;
+    Far::Next Evaluate(Far&);
 
-    void Enter(Imminent&) final;
-    Imminent::Next Evaluate(Imminent&) final;
+    void Enter(Near&);
+    Near::Next Evaluate(Near&);
 
-    void Enter(At&) final;
-    At::Next Evaluate(At&) final;
+    void Enter(Imminent&);
+    Imminent::Next Evaluate(Imminent&);
 
-    Receding::Next Evaluate(Receding&) final;
+    void Enter(At&);
+    At::Next Evaluate(At&);
 
-    void OnTransition(State from, State to) final;
+    Receding::Next Evaluate(Receding&);
+
+    void OnTransition(State from, State to);
 
     std::optional<milliseconds> OnActivation() final;
 

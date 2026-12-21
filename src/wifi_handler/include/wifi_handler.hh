@@ -36,7 +36,8 @@ struct WifiHandlerStateData : WifiStateMachineData
     };
 };
 
-class WifiHandler : public os::BaseThread, public WifiStateMachineBase<WifiHandlerStateData>
+class WifiHandler : public os::BaseThread,
+                    public WifiStateMachineBase<WifiHandler, WifiHandlerStateData>
 {
 public:
     /// {"networks": [{"ssid": "Home", "password": "secret"}, {"ssid": "Open cafe"}]}
@@ -48,31 +49,33 @@ public:
                 hal::IWifiClient& wifi_client);
 
 private:
+    friend WifiStateMachineBase;
+
     static constexpr auto kMovementTime = 1min;
     static constexpr auto kIdleTime = 10s;
 
     // WifiStateMachineBase, see wifi_state_machine.md
-    LoadKnownNetworks::Next Evaluate(LoadKnownNetworks&) final;
-    On::Next Evaluate(On&) final;
-    Scanning::Next Evaluate(Scanning& state) final;
-    Idle::Next Evaluate(Idle&) final;
-    Connecting::Next Evaluate(Connecting& state) final;
-    ConnectFailed::Next Evaluate(ConnectFailed&) final;
-    Connected::Next Evaluate(Connected&) final;
-    LostConnection::Next Evaluate(LostConnection&) final;
-    Off::Next Evaluate(Off&) final;
+    LoadKnownNetworks::Next Evaluate(LoadKnownNetworks&);
+    On::Next Evaluate(On&);
+    Scanning::Next Evaluate(Scanning& state);
+    Idle::Next Evaluate(Idle&);
+    Connecting::Next Evaluate(Connecting& state);
+    ConnectFailed::Next Evaluate(ConnectFailed&);
+    Connected::Next Evaluate(Connected&);
+    LostConnection::Next Evaluate(LostConnection&);
+    Off::Next Evaluate(Off&);
 
-    void Enter(LoadKnownNetworks&) final;
-    void Enter(On&) final;
-    void Enter(Scanning& state) final;
-    void Enter(Idle& state) final;
-    void Enter(Connecting& state) final;
-    void Exit(Connecting& state) final;
-    void Enter(Connected&) final;
-    void Exit(Connected&) final;
-    void Enter(Off&) final;
+    void Enter(LoadKnownNetworks&);
+    void Enter(On&);
+    void Enter(Scanning& state);
+    void Enter(Idle& state);
+    void Enter(Connecting& state);
+    void Exit(Connecting& state);
+    void Enter(Connected&);
+    void Exit(Connected&);
+    void Enter(Off&);
 
-    void OnTransition(State from, State to) final;
+    void OnTransition(State from, State to);
 
     void OnStartup() final;
     std::optional<milliseconds> OnActivation() final;
