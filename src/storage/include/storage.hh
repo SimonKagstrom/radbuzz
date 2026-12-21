@@ -19,7 +19,8 @@ private:
     hal::INvm& m_nvm;
     ListenerCookie m_state_listener;
     ApplicationState::PartialReadOnlyCache<AS::configuration,
-                                           AS::wifi,
+                                           AS::wifi::networks,
+                                           AS::wifi::ssid_file_hash,
                                            AS::demo,
                                            AS::traccar,
                                            AS::is_moving,

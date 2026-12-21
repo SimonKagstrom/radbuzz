@@ -3,7 +3,6 @@ cpp_includes:
   - "tile_constants.hh"
 
 application_state:
-  connected_wifi_ssid: ""
   is_moving: false
   can_bus_active: false
   speed: 0
@@ -31,8 +30,9 @@ application_state:
     controller_overheat_temperature: 80
     bms_overheat_temperature: 60
     cell_overheat_temperature: 50
-  # Also used when not stored in the NVM
   wifi:
+    connected_ssid: ""
+    # Also used when not stored in the NVM
     networks: {}
     ssid_file_hash: 0
   # Also used when not stored in the NVM

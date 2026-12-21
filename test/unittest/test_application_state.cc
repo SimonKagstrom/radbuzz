@@ -32,7 +32,7 @@ TEST_CASE("The application state has default values")
 {
     ApplicationState app_state;
 
-    REQUIRE(app_state.Get<AS::wifi_connected>() == false);
+    REQUIRE(app_state.Get<AS::wifi::connected>() == false);
     REQUIRE(app_state.Get<AS::speed>() == 0);
     REQUIRE(*app_state.Get<AS::navigation::next_street>() == "");
 

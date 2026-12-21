@@ -69,7 +69,7 @@ main(int argc, char* argv[])
     // Before demo mode is set, so that it's a change for the simulator
     auto app_simulator = std::make_unique<AppSimulator>(application_state, post_office);
 
-    application_state.Set<AS::wifi_connected>(true);
+    application_state.Set<AS::wifi::connected>(true);
     application_state.Set<AS::demo_mode>(!use_ble);
     // Stored by VESC, so update to 100km + some random number here
     application_state.Set<AS::odometer>(100 * 1000 + rand() % 2000);

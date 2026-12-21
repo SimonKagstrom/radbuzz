@@ -75,7 +75,7 @@ TraccarUploader::TraccarUploader(ApplicationState& state,
     : m_state(state)
     , m_filesystem(filesystem)
     , m_https_client(https_client)
-    , m_listener(m_state.AttachListener<AS::wifi_connected>(GetNotifier()))
+    , m_listener(m_state.AttachListener<AS::wifi::connected>(GetNotifier()))
     , m_mailbox(post_office.Subscribe<MSG::new_compacted_trip>(GetNotifier()))
 {
 }
@@ -92,7 +92,7 @@ TraccarUploader::OnActivation()
     // Only wakes up, the log directories are walked below
     m_mailbox->Collect();
 
-    if (!m_state.Get<AS::wifi_connected>())
+    if (!m_state.Get<AS::wifi::connected>())
     {
         // Uploaded when connected again
         return std::nullopt;

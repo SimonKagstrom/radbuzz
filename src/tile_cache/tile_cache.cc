@@ -125,7 +125,7 @@ TileCache::OnActivation()
         }
     }
 
-    auto wifi_connected = m_state.Get<AS::wifi_connected>();
+    auto wifi_connected = m_state.Get<AS::wifi::connected>();
     if (wifi_connected && !m_wifi_was_connected)
     {
         // Retry the tiles which failed last time
@@ -185,7 +185,7 @@ TileCache::FillFromColdStore()
         //        printf("Getting tile %d,%d from cold store\n", t.x, t.y);
         auto data = ReadTile(t);
 
-        auto wifi_connected = m_state.Get<AS::wifi_connected>();
+        auto wifi_connected = m_state.Get<AS::wifi::connected>();
 
         if (data)
         {
@@ -232,7 +232,7 @@ TileCache::FillFromColdStore()
 bool
 TileCache::FillFromServer()
 {
-    if (!m_state.Get<AS::wifi_connected>())
+    if (!m_state.Get<AS::wifi::connected>())
     {
         return false;
     }

@@ -98,7 +98,7 @@ public:
             }
         });
 
-        lv_obj_set_hidden(m_indicator_label, !co.Get<AS::wifi_connected>());
+        lv_obj_set_hidden(m_indicator_label, !co.Get<AS::wifi::connected>());
     }
 
 private:
@@ -112,7 +112,7 @@ private:
             fmt::format("#{} {}#", bright ? "00E676" : "4CAF50", LV_SYMBOL_WIFI).c_str());
     }
 
-    ApplicationState::PartialReadOnlyCache<AS::wifi_connected, AS::traccar::upload_active>
+    ApplicationState::PartialReadOnlyCache<AS::wifi::connected, AS::traccar::upload_active>
         m_state_cache;
     bool m_bright {false};
     os::TimerHandle m_blink_timer;

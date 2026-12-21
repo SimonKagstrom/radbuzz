@@ -146,7 +146,7 @@ public:
 
     std::string ConnectedSsid()
     {
-        return *state.Get<AS::connected_wifi_ssid>();
+        return *state.Get<AS::wifi::connected_ssid>();
     }
 
     std::vector<WifiSsidNetwork> KnownNetworks()
@@ -222,7 +222,7 @@ TEST_CASE_FIXTURE(Fixture, "a known network in range is connected at startup")
     REQUIRE(CurrentState() == State::kConnected);
     REQUIRE(connected_ssid == "Home");
     REQUIRE(connected_password == "home-password");
-    REQUIRE(state.Get<AS::wifi_connected>());
+    REQUIRE(state.Get<AS::wifi::connected>());
 }
 
 TEST_CASE_FIXTURE(Fixture, "networks from ssid.txt are added to the known networks")
@@ -589,7 +589,7 @@ TEST_CASE_FIXTURE(Fixture, "a hanging connection is stopped and retried")
             REQUIRE(disconnect_count == 4);
             REQUIRE(connect_count == 4);
             REQUIRE(CurrentState() == State::kIdle);
-            REQUIRE_FALSE(state.Get<AS::wifi_connected>());
+            REQUIRE_FALSE(state.Get<AS::wifi::connected>());
         }
     }
 
@@ -617,7 +617,7 @@ TEST_CASE_FIXTURE(Fixture, "a hanging connection is stopped and retried")
             THEN("it's connected")
             {
                 REQUIRE(CurrentState() == State::kConnected);
-                REQUIRE(state.Get<AS::wifi_connected>());
+                REQUIRE(state.Get<AS::wifi::connected>());
             }
         }
     }
@@ -657,7 +657,7 @@ TEST_CASE_FIXTURE(Fixture, "the next known network is tried when one hangs")
         REQUIRE(connected_ssid == "Office");
         REQUIRE(connect_attempts ==
                 std::vector<std::string> {"Home", "Home", "Home", "Home", "Office"});
-        REQUIRE(state.Get<AS::wifi_connected>());
+        REQUIRE(state.Get<AS::wifi::connected>());
     }
 }
 
@@ -841,7 +841,7 @@ TEST_CASE_FIXTURE(Fixture,
     SendWifiEvent(Event::kDisconnected);
     RunUntilStable();
     REQUIRE(CurrentState() == State::kLostConnection);
-    REQUIRE(state.Get<AS::wifi_connected>() == false);
+    REQUIRE(state.Get<AS::wifi::connected>() == false);
 
     WHEN("the moped has been standing still for a while")
     {
@@ -1227,7 +1227,7 @@ TEST_CASE_FIXTURE(Fixture, "a requested scan is done directly")
             REQUIRE(CurrentState() == State::kConnected);
             REQUIRE(disconnect_count == 0);
             REQUIRE(connect_count == 1);
-            REQUIRE(state.Get<AS::wifi_connected>());
+            REQUIRE(state.Get<AS::wifi::connected>());
         }
     }
 
@@ -1440,7 +1440,7 @@ TEST_CASE_FIXTURE(Fixture, "a requested network replaces the current connection"
             REQUIRE(disconnect_count == 1);
             REQUIRE(CurrentState() == State::kConnected);
             REQUIRE(connected_ssid == "Office");
-            REQUIRE(state.Get<AS::wifi_connected>());
+            REQUIRE(state.Get<AS::wifi::connected>());
         }
     }
 

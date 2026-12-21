@@ -93,7 +93,7 @@ public:
                                      .SIDE_EFFECT(CHECK(UploadActive()))
                                      .RETURN(std::vector<std::byte> {}));
 
-        state.Set<AS::wifi_connected>(true);
+        state.Set<AS::wifi::connected>(true);
 
         SetThread(&uploader);
         uploader.Start("traccar_uploader");
@@ -506,7 +506,7 @@ TEST_CASE_FIXTURE(Fixture, "the upload is shown as active while points are sent"
 
 TEST_CASE_FIXTURE(Fixture, "nothing is uploaded without wifi")
 {
-    state.Set<AS::wifi_connected>(false);
+    state.Set<AS::wifi::connected>(false);
     mock_filesystem::SetFile(kLogPath, Trip(2));
 
     NewCompactedTrip();
@@ -514,7 +514,7 @@ TEST_CASE_FIXTURE(Fixture, "nothing is uploaded without wifi")
 
     WHEN("wifi is connected")
     {
-        state.Set<AS::wifi_connected>(true);
+        state.Set<AS::wifi::connected>(true);
         RunLoopWhileReady();
 
         THEN("the trip is uploaded")
@@ -572,7 +572,7 @@ TEST_CASE_FIXTURE(Fixture, "a failed upload continues where it failed")
     {
         failing = nullptr;
         requests.clear();
-        state.Set<AS::wifi_connected>(false);
+        state.Set<AS::wifi::connected>(false);
         RunLoopWhileReady();
         AdvanceTimeAndRunLoop(TraccarUploader::kRetryTime);
 

@@ -124,7 +124,8 @@ Storage::Storage(ApplicationState& application_state, hal::INvm& nvm)
     : m_application_state(application_state)
     , m_nvm(nvm)
     , m_state_listener(m_application_state.AttachListener<AS::configuration,
-                                                          AS::wifi,
+                                                          AS::wifi::networks,
+                                                          AS::wifi::ssid_file_hash,
                                                           AS::demo,
                                                           AS::traccar,
                                                           AS::is_moving,
@@ -142,7 +143,8 @@ void
 Storage::LoadFromNvm()
 {
     auto qw = m_application_state.CheckoutQueuedWriter<AS::configuration,
-                                                       AS::wifi,
+                                                       AS::wifi::networks,
+                                                       AS::wifi::ssid_file_hash,
                                                        AS::demo,
                                                        AS::traccar,
                                                        AS::wh_consumed,

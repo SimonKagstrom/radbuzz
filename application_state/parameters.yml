@@ -6,12 +6,9 @@ cpp_includes:
   - "time.hh"
 
 
-# Navigation and calls are in libmaelir's gadget_bridge.yml, battery::soc in parameters_common.yml
+# Navigation and calls are in libmaelir's gadget_bridge.yml, battery::soc and wifi::connected in
+# parameters_common.yml
 parameters:
-  # The wifi network currently connected to, empty when not connected
-  connected_wifi_ssid:
-    type: std::string
-
   is_moving:
     type: bool
 
@@ -104,8 +101,12 @@ parameters:
     cell_overheat_temperature:
       type: uint8_t
 
-  # The wifi setup
+  # In addition to enabled and connected in parameters_common.yml
   wifi:
+    # The network currently connected to, empty when not connected
+    connected_ssid:
+      type: std::string
+
     # The known networks, from SSID.TXT and the wifi menu. Stored in the NVM
     networks:
       type: struct WifiSsidData

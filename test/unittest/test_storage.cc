@@ -103,13 +103,14 @@ public:
             return std::tuple {Value<S>()...};
         };
 
-        return std::tuple_cat(values(AS::configuration::parameters {}),
-                              values(AS::wifi::parameters {}),
-                              values(AS::demo::parameters {}),
-                              // The rest of this group isn't stored
-                              values(AS::parameter_list<AS::traccar::configuration,
-                                                        AS::traccar::configuration_file_hash,
-                                                        AS::traccar::last_sent_utc> {}));
+        return std::tuple_cat(
+            values(AS::configuration::parameters {}),
+            values(AS::demo::parameters {}),
+            // The rest of these groups isn't stored
+            values(AS::parameter_list<AS::wifi::networks, AS::wifi::ssid_file_hash> {}),
+            values(AS::parameter_list<AS::traccar::configuration,
+                                      AS::traccar::configuration_file_hash,
+                                      AS::traccar::last_sent_utc> {}));
     }
 
     // As if written (and committed) by an earlier boot

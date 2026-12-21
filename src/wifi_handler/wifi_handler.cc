@@ -408,7 +408,7 @@ WifiHandler::Exit(Connecting& state)
     else if (state.connector && state.result == WifiConnector::Result::kSucceeded)
     {
         // The last chance to know the network. Cleared when leaving Connected
-        m_state.Set<AS::connected_wifi_ssid>(state.connector->Ssid());
+        m_state.Set<AS::wifi::connected_ssid>(state.connector->Ssid());
     }
 }
 
@@ -433,14 +433,14 @@ WifiHandler::Evaluate(ConnectFailed&)
 void
 WifiHandler::Enter(Connected&)
 {
-    m_state.Set<AS::wifi_connected>(true);
+    m_state.Set<AS::wifi::connected>(true);
 }
 
 void
 WifiHandler::Exit(Connected&)
 {
-    m_state.Set<AS::wifi_connected>(false);
-    m_state.Set<AS::connected_wifi_ssid>(std::string());
+    m_state.Set<AS::wifi::connected>(false);
+    m_state.Set<AS::wifi::connected_ssid>(std::string());
 
     // Still connected, i.e., left for a requested network
     if (m_link_up)
