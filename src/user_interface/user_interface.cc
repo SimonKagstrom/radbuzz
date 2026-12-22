@@ -156,6 +156,11 @@ UserInterface::OnStartup()
     // The top layer (for modals) is created with the display, i.e., with the LV_FONT_DEFAULT
     // theme. Its children inherit the font
     lv_obj_set_style_text_font(lv_layer_top(), &m_theme_font, LV_PART_MAIN);
+    // LVGL fills the (opaque) bottom layer when no object covers the screen. The map screen
+    // is transparent but blits over the whole framebuffer, so skip that full-screen fill. Note
+    // that lv_display_set_color_format() makes the bottom layer opaque again
+    lv_obj_set_style_bg_opa(
+        lv_display_get_layer_bottom(m_lvgl_display), LV_OPA_TRANSP, LV_PART_MAIN);
 
     auto f1 = m_display.GetFrameBuffer(hal::IDisplay::Owner::kSoftware);
     auto f2 = m_display.GetFrameBuffer(hal::IDisplay::Owner::kHardware);
@@ -164,6 +169,8 @@ UserInterface::OnStartup()
     // With rotation, LVGL renders into the rotation buffer, which is then rotated straight
     // into the display back buffer on flush. Without rotation, LVGL renders directly
     // into the display frame buffers.
+    constexpr auto kPanelIsSwapped =
+        hal::kDisplayRotation == hal::Rotation::k90 || hal::kDisplayRotation == hal::Rotation::k270;
     m_rotation_blit_operation = {
         .src_data = f_rotate,
         .dst_data = nullptr, // Set on flush
@@ -171,6 +178,11 @@ UserInterface::OnStartup()
         .src_height = static_cast<int16_t>(hal::kDisplayHeight),
         .src_offset_x = 0,
         .src_offset_y = 0,
+        // The panel, before rotation
+        .dst_stride =
+            static_cast<int16_t>(kPanelIsSwapped ? hal::kDisplayHeight : hal::kDisplayWidth),
+        .dst_height =
+            static_cast<int16_t>(kPanelIsSwapped ? hal::kDisplayWidth : hal::kDisplayHeight),
         .dst_offset_x = 0,
         .dst_offset_y = 0,
         .width = static_cast<int16_t>(hal::kDisplayWidth),
@@ -452,12 +464,14 @@ UserInterface::DrawPowerBar(uint16_t* dst)
         bar_color = kNegativePowerColor;
     }
 
+    const auto canvas = painter::Canvas {dst, hal::kDisplayWidth, hal::kDisplayHeight};
+
     painter::DrawClippedVerticalLine<Point, kPowerBarWidth>(
-        dst, {hal::kDisplayWidth - kPowerBarWidth, y_start}, height, kBackgroundColor);
+        canvas, {hal::kDisplayWidth - kPowerBarWidth, y_start}, height, kBackgroundColor);
     // Shadow line to make it more clear
     painter::DrawClippedVerticalLine<Point, 1>(
-        dst, {hal::kDisplayWidth - kPowerBarWidth - 1, y_start}, height, kShadowColor);
-    painter::DrawClippedVerticalLine<Point, kPowerBarWidth>(dst, from, height / 2, bar_color);
+        canvas, {hal::kDisplayWidth - kPowerBarWidth - 1, y_start}, height, kShadowColor);
+    painter::DrawClippedVerticalLine<Point, kPowerBarWidth>(canvas, from, height / 2, bar_color);
 }
 
 

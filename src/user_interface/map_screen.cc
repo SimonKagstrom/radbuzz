@@ -77,7 +77,11 @@ MapScreen::DrawTripLines(lv_layer_t* layer)
 
     const auto kMaxPower = m_parent.m_state.Get<AS::configuration::max_watts>();
 
-    auto* dst = static_cast<uint16_t*>(static_cast<void*>(layer->draw_buf->data));
+    const auto canvas = painter::Canvas {
+        static_cast<uint16_t*>(static_cast<void*>(layer->draw_buf->data)),
+        hal::kDisplayWidth,
+        hal::kDisplayHeight,
+    };
     for (++it; it != log.end(); ++it, ++last)
     {
         auto last_position = OsmPointToPoint(last->position, m_zoom);
@@ -89,8 +93,11 @@ MapScreen::DrawTripLines(lv_layer_t* layer)
         current_position.x = (current_position.x - m_current_view_center.x) + m_center_x;
         current_position.y = (current_position.y - m_current_view_center.y) + kDisplayCenterY;
 
-        if (!cs::ClipLineToDisplay(
-                last_position.x, last_position.y, current_position.x, current_position.y))
+        if (!cs::ClipLine(hal::GetDisplayExtents(),
+                          last_position.x,
+                          last_position.y,
+                          current_position.x,
+                          current_position.y))
         {
             continue;
         }
@@ -105,7 +112,7 @@ MapScreen::DrawTripLines(lv_layer_t* layer)
             color = kMidPowerColor;
         }
 
-        painter::DrawClippedLine<Point, 5>(dst,
+        painter::DrawClippedLine<Point, 5>(canvas,
                                            {last_position.x, last_position.y},
                                            {current_position.x, current_position.y},
                                            color);
@@ -427,6 +434,7 @@ MapScreen::PrepareNonRotatedBlits()
                 .src_offset_x = static_cast<int16_t>(src_offset_x),
                 .src_offset_y = static_cast<int16_t>(src_offset_y),
                 .dst_stride = static_cast<int16_t>(hal::kDisplayWidth),
+                .dst_height = static_cast<int16_t>(hal::kDisplayHeight),
                 .dst_offset_x = static_cast<int16_t>(dst_offset_x),
                 .dst_offset_y = static_cast<int16_t>(dst_offset_y),
                 .width = static_cast<int16_t>(clipped_width),
