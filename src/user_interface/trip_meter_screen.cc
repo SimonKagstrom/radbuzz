@@ -289,8 +289,10 @@ TripMeterScreen::Update()
         {
             // Sized after the text, and right aligned, so that long values grow to the left
             lv_obj_set_width(row.value, LV_SIZE_CONTENT);
-            lv_obj_align(
-                row.value, LV_ALIGN_TOP_RIGHT, kSidePaneValueRight - hal::kDisplayWidth, y_offset);
+            lv_obj_align(row.value,
+                         LV_ALIGN_TOP_RIGHT,
+                         kSidePaneValueRight - hal::GetDisplayExtents().width,
+                         y_offset);
         }
         else if (row.second_column)
         {

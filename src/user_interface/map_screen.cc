@@ -23,7 +23,7 @@
 void
 MapScreen::DrawRangeCircle(lv_layer_t* layer, uint32_t estimated_range_km, uint8_t width) const
 {
-    constexpr auto kDisplayCenterY = hal::kDisplayHeight / 2;
+    constexpr auto kDisplayCenterY = hal::GetDisplayExtents().height / 2;
 
     const auto vehicle_point = OsmPointToPoint(m_current_range_circle_center, m_zoom);
 
@@ -69,7 +69,7 @@ MapScreen::DrawTripLines(lv_layer_t* layer)
 
     auto it = log.begin();
     auto last = it;
-    constexpr int kDisplayCenterY = hal::kDisplayHeight / 2;
+    constexpr int kDisplayCenterY = hal::GetDisplayExtents().height / 2;
 
     const auto kLowPowerColor = lv_color_to_u16(lv_palette_main(LV_PALETTE_GREEN));
     const auto kMidPowerColor = lv_color_to_u16(lv_palette_main(LV_PALETTE_AMBER));
@@ -79,8 +79,8 @@ MapScreen::DrawTripLines(lv_layer_t* layer)
 
     const auto canvas = painter::Canvas {
         static_cast<uint16_t*>(static_cast<void*>(layer->draw_buf->data)),
-        hal::kDisplayWidth,
-        hal::kDisplayHeight,
+        hal::GetDisplayExtents().width,
+        hal::GetDisplayExtents().height,
     };
     for (++it; it != log.end(); ++it, ++last)
     {
@@ -201,9 +201,10 @@ MapScreen::MapScreen(UserInterface& parent, TileCache& tile_cache, uint8_t zoom)
     m_position_dot_obj = lv_image_create(m_screen);
     lv_image_set_src(m_position_dot_obj, &m_position_dot.lv_image_dsc);
     lv_obj_set_align(m_position_dot_obj, LV_ALIGN_TOP_LEFT);
-    lv_obj_set_pos(m_position_dot_obj,
-                   hal::kDisplayWidth / 2 - static_cast<int>(m_position_dot.Width()) / 2,
-                   hal::kDisplayHeight / 2 - static_cast<int>(m_position_dot.Height()) / 2);
+    lv_obj_set_pos(
+        m_position_dot_obj,
+        hal::GetDisplayExtents().width / 2 - static_cast<int>(m_position_dot.Width()) / 2,
+        hal::GetDisplayExtents().height / 2 - static_cast<int>(m_position_dot.Height()) / 2);
 
 
     m_home_label = lv_label_create(m_screen);
@@ -221,7 +222,7 @@ MapScreen::LayoutForSidePane(bool shown)
     const auto left_x = shown ? SidePane::kWidth : 0;
 
     m_laid_out_for_side_pane = shown;
-    m_center_x = (left_x + hal::kDisplayWidth) / 2;
+    m_center_x = (left_x + hal::GetDisplayExtents().width) / 2;
 }
 
 void
@@ -249,17 +250,17 @@ MapScreen::RotateBackground(int32_t angle_deg, uint16_t* dst)
     const int scx = kBgSize / 2;
     const int scy = kBgSize / 2;
     const uint16_t* src = m_background.WritableData16();
-    for (int dy = 0; dy < hal::kDisplayHeight; ++dy)
+    for (int dy = 0; dy < hal::GetDisplayExtents().height; ++dy)
     {
         const float fy = static_cast<float>(dy - cy);
-        for (int dx = 0; dx < hal::kDisplayWidth; ++dx)
+        for (int dx = 0; dx < hal::GetDisplayExtents().width; ++dx)
         {
             const float fx = static_cast<float>(dx - cx);
             const int sx = static_cast<int>(cos_a * fx + sin_a * fy) + scx;
             const int sy = static_cast<int>(-sin_a * fx + cos_a * fy) + scy;
-            dst[dy * hal::kDisplayWidth + dx] = (sx >= 0 && sx < kBgSize && sy >= 0 && sy < kBgSize)
-                                                    ? src[sy * kBgSize + sx]
-                                                    : 0x0000;
+            dst[dy * hal::GetDisplayExtents().width + dx] =
+                (sx >= 0 && sx < kBgSize && sy >= 0 && sy < kBgSize) ? src[sy * kBgSize + sx]
+                                                                     : 0x0000;
         }
     }
 }
@@ -276,9 +277,9 @@ MapScreen::Update()
     auto pixel_position = OsmPointToPoint(m_parent.m_state_cache.Get<AS::pixel_position>(), m_zoom);
 
     const int follow_anchor_x = m_center_x;
-    constexpr int kFollowAnchorY = (hal::kDisplayHeight * 2) / 3;
+    constexpr int kFollowAnchorY = (hal::GetDisplayExtents().height * 2) / 3;
     const int display_center_x = m_center_x;
-    constexpr int kDisplayCenterY = hal::kDisplayHeight / 2;
+    constexpr int kDisplayCenterY = hal::GetDisplayExtents().height / 2;
     const auto rotate_map = m_parent.m_state.Get<AS::configuration::rotate_map>();
     const bool follow_mode = m_touch_timer->IsExpired() && (m_zoom == kDefaultZoom) && rotate_map;
 
@@ -359,12 +360,12 @@ MapScreen::Update()
 void
 MapScreen::PrepareNonRotatedBlits()
 {
-    constexpr auto kNumTilesX = (hal::kDisplayWidth + kTileSize - 1) / kTileSize + 1;
-    constexpr auto kNumTilesY = (hal::kDisplayHeight + kTileSize - 1) / kTileSize + 1;
+    constexpr auto kNumTilesX = (hal::GetDisplayExtents().width + kTileSize - 1) / kTileSize + 1;
+    constexpr auto kNumTilesY = (hal::GetDisplayExtents().height + kTileSize - 1) / kTileSize + 1;
 
     // Calculate the center of the (visible) map
     int display_cx = m_center_x;
-    int display_cy = hal::kDisplayHeight / 2;
+    int display_cy = hal::GetDisplayExtents().height / 2;
 
     // Calculate the top-left pixel in OSM coordinates that should be at (0,0) on the display
     int start_x = m_current_view_center.x - display_cx;
@@ -390,8 +391,8 @@ MapScreen::PrepareNonRotatedBlits()
             dst_offset_y = 0;
         }
 
-        clipped_height =
-            std::min(clipped_height, static_cast<int32_t>(hal::kDisplayHeight) - dst_offset_y);
+        clipped_height = std::min(
+            clipped_height, static_cast<int32_t>(hal::GetDisplayExtents().height) - dst_offset_y);
 
         if (clipped_height <= 0)
         {
@@ -415,8 +416,8 @@ MapScreen::PrepareNonRotatedBlits()
                 dst_offset_x = 0;
             }
 
-            clipped_width =
-                std::min(clipped_width, static_cast<int32_t>(hal::kDisplayWidth) - dst_offset_x);
+            clipped_width = std::min(
+                clipped_width, static_cast<int32_t>(hal::GetDisplayExtents().width) - dst_offset_x);
 
             if (clipped_width <= 0)
             {
@@ -433,8 +434,8 @@ MapScreen::PrepareNonRotatedBlits()
                 .src_stride = static_cast<int16_t>(tile.Width()),
                 .src_offset_x = static_cast<int16_t>(src_offset_x),
                 .src_offset_y = static_cast<int16_t>(src_offset_y),
-                .dst_stride = static_cast<int16_t>(hal::kDisplayWidth),
-                .dst_height = static_cast<int16_t>(hal::kDisplayHeight),
+                .dst_stride = static_cast<int16_t>(hal::GetDisplayExtents().width),
+                .dst_height = static_cast<int16_t>(hal::GetDisplayExtents().height),
                 .dst_offset_x = static_cast<int16_t>(dst_offset_x),
                 .dst_offset_y = static_cast<int16_t>(dst_offset_y),
                 .width = static_cast<int16_t>(clipped_width),
@@ -542,8 +543,8 @@ MapScreen::StartHomeHoldTimer()
             return std::nullopt;
         }
         const int32_t touch_offset_x = static_cast<int32_t>(m_home_hold_x) - m_center_x;
-        const int32_t touch_offset_y =
-            static_cast<int32_t>(m_home_hold_y) - static_cast<int32_t>(hal::kDisplayHeight / 2);
+        const int32_t touch_offset_y = static_cast<int32_t>(m_home_hold_y) -
+                                       static_cast<int32_t>(hal::GetDisplayExtents().height / 2);
 
         auto pixel_position =
             OsmPointToPoint(m_current_view_center +

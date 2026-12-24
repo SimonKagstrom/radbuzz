@@ -42,7 +42,7 @@ GpsReader::OnActivation()
 
     auto qw =
         m_application_state
-            .CheckoutQueuedWriter<AS::position, AS::pixel_position, AS::gps_status, AS::gps_utc>();
+            .CheckoutQueuedWriter<AS::position, AS::pixel_position, AS::gps::status, AS::gps::utc>();
 
 
     if (m_application_state.Get<AS::demo_mode>())
@@ -57,20 +57,20 @@ GpsReader::OnActivation()
 
     if (data->utc)
     {
-        qw.Set<AS::gps_utc>(*data->utc);
+        qw.Set<AS::gps::utc>(*data->utc);
     }
 
-    if (m_application_state.Get<AS::gps_status>() == GpsStatus::kSilent)
+    if (m_application_state.Get<AS::gps::status>() == GpsStatus::kSilent)
     {
         // We have data, so at least NoFix should be set
-        qw.Set<AS::gps_status>(GpsStatus::kNoFix);
+        qw.Set<AS::gps::status>(GpsStatus::kNoFix);
     }
 
     // Restart on every reception, so that it only expires when data dries up
     m_gps_data_timeout_timer = StartTimer(5s, [this]() {
         if (m_application_state.Get<AS::demo_mode>() == false)
         {
-            m_application_state.Set<AS::gps_status>(GpsStatus::kSilent);
+            m_application_state.Set<AS::gps::status>(GpsStatus::kSilent);
         }
         return std::nullopt;
     });
@@ -93,13 +93,13 @@ GpsReader::OnActivation()
     {
         qw.Set<AS::pixel_position>(*pixel_pos);
     }
-    qw.Set<AS::gps_status>(GpsStatus::kPositionValid);
+    qw.Set<AS::gps::status>(GpsStatus::kPositionValid);
 
     m_gps_timeout_timer = StartTimer(10s, [this]() {
         // Only downgrade a valid position, i.e., don't override kSilent if data has dried up
-        if (m_application_state.Get<AS::gps_status>() == GpsStatus::kPositionValid)
+        if (m_application_state.Get<AS::gps::status>() == GpsStatus::kPositionValid)
         {
-            m_application_state.Set<AS::gps_status>(GpsStatus::kNoFix);
+            m_application_state.Set<AS::gps::status>(GpsStatus::kNoFix);
         }
         return std::nullopt;
     });

@@ -54,7 +54,7 @@ TEST_SUITE_BEGIN("gps_reader");
 
 TEST_CASE_FIXTURE(Fixture, "The GPS state is silent at start")
 {
-    REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kSilent);
+    REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kSilent);
 }
 
 TEST_CASE_FIXTURE(Fixture, "When started, the GPS reader will wait for data")
@@ -68,12 +68,12 @@ TEST_CASE_FIXTURE(Fixture, "When data is received, the GPS state switches to kNo
     // Data, but not yet valid
     hal::RawGpsData raw_data {.position = std::nullopt, .heading = 1.0f, .speed = 2.0f};
 
-    REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kSilent);
+    REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kSilent);
     MockEventNotifier notifier;
-    auto c = state.AttachListener<AS::gps_status>(notifier);
+    auto c = state.AttachListener<AS::gps::status>(notifier);
 
     REQUIRE_CALL(notifier, Notify())
-        .SIDE_EFFECT(CHECK(state.Get<AS::gps_status>() == GpsStatus::kNoFix));
+        .SIDE_EFFECT(CHECK(state.Get<AS::gps::status>() == GpsStatus::kNoFix));
     REQUIRE_CALL(mock_gps, WaitForData(_)).RETURN(raw_data);
     DoRunLoop();
 
@@ -86,7 +86,7 @@ TEST_CASE_FIXTURE(Fixture, "When data dries up, the GPS state switches to kSilen
     hal::RawGpsData raw_data {.position = std::nullopt, .heading = 1.0f, .speed = 2.0f};
     REQUIRE_CALL(mock_gps, WaitForData(_)).RETURN(raw_data);
     DoRunLoop();
-    REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kNoFix);
+    REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kNoFix);
 
     WHEN("5 seconds without GPS input has passed")
     {
@@ -95,7 +95,7 @@ TEST_CASE_FIXTURE(Fixture, "When data dries up, the GPS state switches to kSilen
 
         THEN("the GPS state switches to kSilent")
         {
-            REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kSilent);
+            REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kSilent);
         }
     }
 }
@@ -105,12 +105,12 @@ TEST_CASE_FIXTURE(Fixture, "When there is valid GPS data, the pixel position is 
     // Data, but not yet valid
     hal::RawGpsData raw_data {.position = kBraxenWgs84, .heading = 1.0f, .speed = 2.0f};
 
-    REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kSilent);
+    REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kSilent);
 
     REQUIRE_CALL(mock_gps, WaitForData(_)).RETURN(raw_data);
     DoRunLoop();
 
-    REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kPositionValid);
+    REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kPositionValid);
     REQUIRE(*state.Get<AS::pixel_position>() == braxen);
 
     AND_WHEN("there is no data for a few seconds")
@@ -120,7 +120,7 @@ TEST_CASE_FIXTURE(Fixture, "When there is valid GPS data, the pixel position is 
 
         THEN("the GPS state switches to kSilent")
         {
-            REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kSilent);
+            REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kSilent);
         }
     }
 
@@ -132,7 +132,7 @@ TEST_CASE_FIXTURE(Fixture, "When there is valid GPS data, the pixel position is 
 
         THEN("the GPS state switches to kNoFix")
         {
-            REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kNoFix);
+            REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kNoFix);
         }
     }
 }
@@ -146,7 +146,7 @@ TEST_CASE_FIXTURE(Fixture, "When demo mode is active, the GPS state is not updat
     DoRunLoop();
 
     // No change to the pixel position, or the GPS state (set by the demo app)
-    REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kSilent);
+    REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kSilent);
     REQUIRE(*state.Get<AS::pixel_position>() == stockholm);
 }
 
@@ -154,7 +154,7 @@ TEST_CASE_FIXTURE(Fixture, "The GPS time is published to the application state")
 {
     constexpr uint32_t kUtc = 1774269319;
 
-    REQUIRE(state.Get<AS::gps_utc>() == 0);
+    REQUIRE(state.Get<AS::gps::utc>() == 0);
 
     WHEN("data without a time arrives")
     {
@@ -162,7 +162,7 @@ TEST_CASE_FIXTURE(Fixture, "The GPS time is published to the application state")
 
         THEN("the GPS time is unset")
         {
-            CHECK(state.Get<AS::gps_utc>() == 0);
+            CHECK(state.Get<AS::gps::utc>() == 0);
         }
     }
 
@@ -172,8 +172,8 @@ TEST_CASE_FIXTURE(Fixture, "The GPS time is published to the application state")
 
         THEN("the GPS time is set, although the position isn't valid")
         {
-            CHECK(state.Get<AS::gps_utc>() == kUtc);
-            CHECK(state.Get<AS::gps_status>() == GpsStatus::kNoFix);
+            CHECK(state.Get<AS::gps::utc>() == kUtc);
+            CHECK(state.Get<AS::gps::status>() == GpsStatus::kNoFix);
         }
 
         AND_WHEN("later data has no time")
@@ -183,7 +183,7 @@ TEST_CASE_FIXTURE(Fixture, "The GPS time is published to the application state")
 
             THEN("the last GPS time is kept")
             {
-                CHECK(state.Get<AS::gps_utc>() == kUtc);
+                CHECK(state.Get<AS::gps::utc>() == kUtc);
             }
         }
 
@@ -194,7 +194,7 @@ TEST_CASE_FIXTURE(Fixture, "The GPS time is published to the application state")
 
             THEN("the GPS time is updated")
             {
-                CHECK(state.Get<AS::gps_utc>() == kUtc + 1);
+                CHECK(state.Get<AS::gps::utc>() == kUtc + 1);
             }
         }
     }
@@ -206,7 +206,7 @@ TEST_CASE_FIXTURE(Fixture, "The GPS time is published to the application state")
 
         THEN("the GPS time is left to the demo app, like the position")
         {
-            CHECK(state.Get<AS::gps_utc>() == 0);
+            CHECK(state.Get<AS::gps::utc>() == 0);
             CHECK(*state.Get<AS::pixel_position>() == stockholm);
         }
     }
@@ -217,11 +217,11 @@ TEST_CASE_FIXTURE(Fixture, "A valid position is kept while GPS data keeps arrivi
     hal::RawGpsData raw_data {.position = kBraxenWgs84, .heading = 1.0f, .speed = 2.0f};
 
     DeliverData(raw_data);
-    REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kPositionValid);
+    REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kPositionValid);
 
     // No calls expected, i.e., the GPS state should never change
     MockEventNotifier notifier;
-    auto c = state.AttachListener<AS::gps_status>(notifier);
+    auto c = state.AttachListener<AS::gps::status>(notifier);
 
     WHEN("valid data arrives every second for a while")
     {
@@ -231,7 +231,7 @@ TEST_CASE_FIXTURE(Fixture, "A valid position is kept while GPS data keeps arrivi
             DeliverData(raw_data);
 
             // The GPS state stays kPositionValid
-            REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kPositionValid);
+            REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kPositionValid);
         }
     }
 }
@@ -242,23 +242,23 @@ TEST_CASE_FIXTURE(Fixture,
     hal::RawGpsData raw_data {.position = kBraxenWgs84, .heading = 1.0f, .speed = 2.0f};
 
     DeliverData(raw_data);
-    REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kPositionValid);
+    REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kPositionValid);
 
     MockEventNotifier notifier;
-    auto c = state.AttachListener<AS::gps_status>(notifier);
+    auto c = state.AttachListener<AS::gps::status>(notifier);
 
     WHEN("there is no data for a long time")
     {
         // Only a single change, directly to kSilent
         REQUIRE_CALL(notifier, Notify())
-            .SIDE_EFFECT(CHECK(state.Get<AS::gps_status>() == GpsStatus::kSilent));
+            .SIDE_EFFECT(CHECK(state.Get<AS::gps::status>() == GpsStatus::kSilent));
 
         ALLOW_CALL(mock_gps, WaitForData(_)).RETURN(std::nullopt);
         AdvanceTimeAndRunLoop(30s);
 
         THEN("the GPS state is kSilent")
         {
-            REQUIRE(state.Get<AS::gps_status>() == GpsStatus::kSilent);
+            REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kSilent);
         }
     }
 }

@@ -38,7 +38,7 @@ class ClockWidget;
 
 constexpr auto kPowerBarWidth = 10;
 // The x position of the indicator icons at the right
-constexpr auto kIndicatorColumn = hal::kDisplayWidth - kPowerBarWidth - 48;
+constexpr auto kIndicatorColumn = hal::GetDisplayExtents().width - kPowerBarWidth - 48;
 
 class UserInterface : public os::BaseThread
 {
@@ -285,8 +285,8 @@ private:
     lv_point_t m_touch_point {0, 0};
 
     // Corner zones about the size of the speedometer box
-    DoubleTapDetector m_double_tap_detector {hal::kDisplayWidth,
-                                             hal::kDisplayHeight,
+    DoubleTapDetector m_double_tap_detector {hal::GetDisplayExtents().width,
+                                             hal::GetDisplayExtents().height,
                                              DigitalSpeedometerWidget::kBoxWidth,
                                              DigitalSpeedometerWidget::kBoxDimensions};
     std::optional<hal::IInput::EventType> m_double_tap_event;

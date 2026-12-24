@@ -140,7 +140,8 @@ UserInterface::OnStartup()
     lv_init();
     lv_tick_set_cb(os::GetTimeStampRaw);
 
-    m_lvgl_display = lv_display_create(hal::kDisplayWidth, hal::kDisplayHeight);
+    m_lvgl_display =
+        lv_display_create(hal::GetDisplayExtents().width, hal::GetDisplayExtents().height);
 
     // The radbuzz font for widgets without an explicit font (e.g., the menu), instead of the
     // ASCII-only Montserrat from LV_FONT_DEFAULT. A copy, to fall back to the symbols (e.g.,
@@ -169,33 +170,34 @@ UserInterface::OnStartup()
     // With rotation, LVGL renders into the rotation buffer, which is then rotated straight
     // into the display back buffer on flush. Without rotation, LVGL renders directly
     // into the display frame buffers.
-    constexpr auto kPanelIsSwapped =
-        hal::kDisplayRotation == hal::Rotation::k90 || hal::kDisplayRotation == hal::Rotation::k270;
+    constexpr auto kPanelIsSwapped = hal::GetDisplayRotation() == hal::Rotation::k90 ||
+                                     hal::GetDisplayRotation() == hal::Rotation::k270;
     m_rotation_blit_operation = {
         .src_data = f_rotate,
         .dst_data = nullptr, // Set on flush
-        .src_width = static_cast<int16_t>(hal::kDisplayWidth),
-        .src_height = static_cast<int16_t>(hal::kDisplayHeight),
+        .src_width = static_cast<int16_t>(hal::GetDisplayExtents().width),
+        .src_height = static_cast<int16_t>(hal::GetDisplayExtents().height),
         .src_offset_x = 0,
         .src_offset_y = 0,
         // The panel, before rotation
-        .dst_stride =
-            static_cast<int16_t>(kPanelIsSwapped ? hal::kDisplayHeight : hal::kDisplayWidth),
-        .dst_height =
-            static_cast<int16_t>(kPanelIsSwapped ? hal::kDisplayWidth : hal::kDisplayHeight),
+        .dst_stride = static_cast<int16_t>(kPanelIsSwapped ? hal::GetDisplayExtents().height
+                                                           : hal::GetDisplayExtents().width),
+        .dst_height = static_cast<int16_t>(kPanelIsSwapped ? hal::GetDisplayExtents().width
+                                                           : hal::GetDisplayExtents().height),
         .dst_offset_x = 0,
         .dst_offset_y = 0,
-        .width = static_cast<int16_t>(hal::kDisplayWidth),
-        .height = static_cast<int16_t>(hal::kDisplayHeight),
-        .rotation = hal::kDisplayRotation,
+        .width = static_cast<int16_t>(hal::GetDisplayExtents().width),
+        .height = static_cast<int16_t>(hal::GetDisplayExtents().height),
+        .rotation = hal::GetDisplayRotation(),
     };
 
-    if constexpr (hal::kDisplayRotation != hal::Rotation::k0)
+    if constexpr (hal::GetDisplayRotation() != hal::Rotation::k0)
     {
         lv_display_set_buffers(m_lvgl_display,
                                f_rotate,
                                nullptr,
-                               sizeof(uint16_t) * hal::kDisplayWidth * hal::kDisplayHeight,
+                               sizeof(uint16_t) * hal::GetDisplayExtents().width *
+                                   hal::GetDisplayExtents().height,
                                lv_display_render_mode_t::LV_DISPLAY_RENDER_MODE_FULL);
     }
     else
@@ -203,7 +205,8 @@ UserInterface::OnStartup()
         lv_display_set_buffers(m_lvgl_display,
                                f1,
                                f2,
-                               sizeof(uint16_t) * hal::kDisplayWidth * hal::kDisplayHeight,
+                               sizeof(uint16_t) * hal::GetDisplayExtents().width *
+                                   hal::GetDisplayExtents().height,
                                lv_display_render_mode_t::LV_DISPLAY_RENDER_MODE_FULL);
     }
     lv_display_set_user_data(m_lvgl_display, this);
@@ -216,7 +219,7 @@ UserInterface::OnStartup()
                 auto frame_buffer = reinterpret_cast<uint16_t*>(px_map);
 
                 p->DrawPowerBar(frame_buffer);
-                if constexpr (hal::kDisplayRotation != hal::Rotation::k0)
+                if constexpr (hal::GetDisplayRotation() != hal::Rotation::k0)
                 {
                     // Flip() swaps buffers, so look up the current back buffer every time
                     p->m_rotation_blit_operation.dst_data =
@@ -301,7 +304,8 @@ UserInterface::OnStartup()
 
     m_indicators.resize(std::to_underlying(IndicatorType::kValueCount));
     m_indicators[IndicatorType::kBattery] = std::make_unique<BatteryIndicator>(
-        *this, Point {hal::kDisplayWidth - DigitalSpeedometerWidget::kBoxDimensions - 72, 0});
+        *this,
+        Point {hal::GetDisplayExtents().width - DigitalSpeedometerWidget::kBoxDimensions - 72, 0});
 
     // In the middle of the left edge, which is free on all screens (and where the side pane with
     // the messages appears). Not at the top middle, where the clock is
@@ -428,7 +432,7 @@ UserInterface::DrawPowerBar(uint16_t* dst)
     const auto kPositivePowerColor = lv_color_to_u16(lv_color_black());
     const auto kNegativePowerColor = lv_color_to_u16(lv_palette_main(LV_PALETTE_GREEN));
 
-    auto height = hal::kDisplayHeight;
+    auto height = hal::GetDisplayExtents().height;
     auto y_start = 0;
     // Above the navigation description box
     if (m_current_screen && m_current_screen->ShowsNavigation() &&
@@ -454,8 +458,8 @@ UserInterface::DrawPowerBar(uint16_t* dst)
     const int power_bar_size = (abs_watts * pixels_at_max_power) / max_watts;
     const int clamped_power_bar_size = std::min(power_bar_size, pixels_at_max_power);
 
-    Point from {hal::kDisplayWidth - kPowerBarWidth,
-                hal::kDisplayHeight / 2 - clamped_power_bar_size};
+    Point from {hal::GetDisplayExtents().width - kPowerBarWidth,
+                hal::GetDisplayExtents().height / 2 - clamped_power_bar_size};
 
 
     auto bar_color = kPositivePowerColor;
@@ -464,13 +468,20 @@ UserInterface::DrawPowerBar(uint16_t* dst)
         bar_color = kNegativePowerColor;
     }
 
-    const auto canvas = painter::Canvas {dst, hal::kDisplayWidth, hal::kDisplayHeight};
+    const auto canvas =
+        painter::Canvas {dst, hal::GetDisplayExtents().width, hal::GetDisplayExtents().height};
 
     painter::DrawClippedVerticalLine<Point, kPowerBarWidth>(
-        canvas, {hal::kDisplayWidth - kPowerBarWidth, y_start}, height, kBackgroundColor);
+        canvas,
+        {hal::GetDisplayExtents().width - kPowerBarWidth, y_start},
+        height,
+        kBackgroundColor);
     // Shadow line to make it more clear
     painter::DrawClippedVerticalLine<Point, 1>(
-        canvas, {hal::kDisplayWidth - kPowerBarWidth - 1, y_start}, height, kShadowColor);
+        canvas,
+        {hal::GetDisplayExtents().width - kPowerBarWidth - 1, y_start},
+        height,
+        kShadowColor);
     painter::DrawClippedVerticalLine<Point, kPowerBarWidth>(canvas, from, height / 2, bar_color);
 }
 
@@ -685,7 +696,7 @@ UserInterface::PlaceStatusIndicators()
     // At the bottom of the map, more natural there. Above the navigation description box if shown
     if (OnMapScreen())
     {
-        auto bottom = hal::kDisplayHeight - kStatusIndicatorMapBottomMargin;
+        auto bottom = hal::GetDisplayExtents().height - kStatusIndicatorMapBottomMargin;
         if (m_state.Get<AS::navigation::active>())
         {
             bottom -= NavigationWidget::kDescriptionBoxHeight;

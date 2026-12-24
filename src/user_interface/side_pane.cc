@@ -36,7 +36,7 @@ SidePane::SidePane(lv_obj_t* parent, std::function<void(uint32_t id)> on_dismiss
     : m_on_dismissed(std::move(on_dismissed))
     , m_pane(ui::CreatePane(parent, kCornerRadius))
 {
-    lv_obj_set_size(m_pane, kWidth + kCornerRadius, hal::kDisplayHeight);
+    lv_obj_set_size(m_pane, kWidth + kCornerRadius, hal::GetDisplayExtents().height);
     lv_obj_align(m_pane, LV_ALIGN_TOP_LEFT, -kCornerRadius, 0);
     lv_obj_set_style_bg_opa(m_pane, kBackgroundOpacity, LV_PART_MAIN);
     // Gestures (swipe to dismiss)

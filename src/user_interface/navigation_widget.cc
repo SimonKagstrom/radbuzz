@@ -45,7 +45,7 @@ NavigationWidget::NavigationWidget(lv_obj_t* parent)
     // Left pane
     // Clips the navigation box, so that its left corners are hidden
     m_left_box = lv_obj_create(parent);
-    lv_obj_set_size(m_left_box, 128 + 10, hal::kDisplayHeight + 10);
+    lv_obj_set_size(m_left_box, 128 + 10, hal::GetDisplayExtents().height + 10);
     lv_obj_set_style_bg_opa(m_left_box, LV_OPA_TRANSP, LV_PART_MAIN);
     lv_obj_set_style_border_width(m_left_box, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(m_left_box, 0, LV_PART_MAIN);
@@ -84,8 +84,9 @@ NavigationWidget::SetLeftX(int32_t left_x)
     // To the right edge (the power bar ends above it)
     const auto description_x = left_x + 128 - kDescriptionBoxHeight;
     lv_obj_align(m_navigation_description_box, LV_ALIGN_BOTTOM_LEFT, description_x, 0);
-    lv_obj_set_size(
-        m_navigation_description_box, hal::kDisplayWidth - description_x, kDescriptionBoxHeight);
+    lv_obj_set_size(m_navigation_description_box,
+                    hal::GetDisplayExtents().width - description_x,
+                    kDescriptionBoxHeight);
 }
 
 void

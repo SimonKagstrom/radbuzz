@@ -41,7 +41,7 @@ OtaUpdateScreen::OtaUpdateScreen(UserInterface& parent)
 
     lv_obj_set_style_text_align(m_label, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_align(m_label, LV_ALIGN_CENTER, 0, 0);
-    lv_obj_set_width(m_label, hal::kDisplayWidth * 0.7f);
+    lv_obj_set_width(m_label, hal::GetDisplayExtents().width * 0.7f);
     lv_label_set_long_mode(m_label, LV_LABEL_LONG_WRAP);
 
     m_progress_cookie = parent.m_ota_updater.SubscribeOnProgress([this, &parent](auto progress) {

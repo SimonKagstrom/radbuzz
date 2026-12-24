@@ -20,7 +20,7 @@ constexpr auto kHistogramBarSpacing = kHistogramBarWidth + 7;
 constexpr auto kSpeedometerBoxY = 80;
 // With the side pane: centered between the pane and the indicator icons (and vertically)
 constexpr auto kSpeedometerBoxSidePaneXOffset =
-    (SidePane::kWidth + kIndicatorColumn) / 2 - hal::kDisplayWidth / 2;
+    (SidePane::kWidth + kIndicatorColumn) / 2 - hal::GetDisplayExtents().width / 2;
 
 constexpr Point kBatteryPosition {0, 4};
 // Just right of the side pane
@@ -28,7 +28,7 @@ constexpr Point kBatterySidePanePosition {SidePane::kWidth + 8, 4};
 
 // The bottom of the power/consumption descriptions, above the histogram
 constexpr auto kPowerDescriptionBottom =
-    hal::kDisplayHeight - kMaxHistogramBarHeight - kPixelSize_radbuzz_font_40 - 16;
+    hal::GetDisplayExtents().height - kMaxHistogramBarHeight - kPixelSize_radbuzz_font_40 - 16;
 constexpr auto kPowerX = -110;
 
 // The trip distance/time at the bottom right. When navigating, on a single line above the
@@ -115,7 +115,7 @@ SpeedometerOnlyScreen::SpeedometerOnlyScreen(UserInterface& parent)
     // The histogram (bars, labels and lines), so that it can be hidden as a whole. Covers the
     // screen, so that the alignments are the same as for the screen
     m_histogram = ui::CreateContainer(m_screen);
-    lv_obj_set_size(m_histogram, hal::kDisplayWidth, hal::kDisplayHeight);
+    lv_obj_set_size(m_histogram, hal::GetDisplayExtents().width, hal::GetDisplayExtents().height);
     lv_obj_set_pos(m_histogram, 0, 0);
     lv_obj_set_scrollable(m_histogram, false);
     // Let touch (swipes) through to the screen
@@ -230,7 +230,7 @@ SpeedometerOnlyScreen::SpeedometerOnlyScreen(UserInterface& parent)
 void
 SpeedometerOnlyScreen::Update()
 {
-    if (m_parent.m_state.Get<AS::gps_status>() == GpsStatus::kPositionValid)
+    if (m_parent.m_state.Get<AS::gps::status>() == GpsStatus::kPositionValid)
     {
         lv_label_set_text(m_small_speedometer_label,
                           fmt::format("{}", m_parent.m_state.Get<AS::position>()->speed).c_str());
@@ -453,8 +453,8 @@ SpeedometerOnlyScreen::DrawHistogramLines(lv_layer_t* layer)
         lv_draw_line(layer, &dsc);
     };
 
-    for (auto y : {hal::kDisplayHeight - kMaxHistogramBarHeight,
-                   hal::kDisplayHeight - kMaxHistogramBarHeight / 2})
+    for (auto y : {hal::GetDisplayExtents().height - kMaxHistogramBarHeight,
+                   hal::GetDisplayExtents().height - kMaxHistogramBarHeight / 2})
     {
         draw_dashed_line(64, kWidth - 16, y, lv_color_white());
         draw_dashed_line(kWidth - 16, kWidth, y, lv_color_make(128, 128, 128));

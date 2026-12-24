@@ -4,9 +4,13 @@
 #include "test.hh"
 #include "thread_fixture.hh"
 
+#include <algorithm>
+#include <array>
 #include <bit>
+#include <span>
 #include <tuple>
 #include <unordered_map>
+#include <vector>
 
 namespace
 {
@@ -47,12 +51,9 @@ public:
         m_expectations.push_back(NAMED_ALLOW_CALL(nvm, Commit()).SIDE_EFFECT(DoCommit()));
         m_expectations.push_back(NAMED_ALLOW_CALL(nvm, EraseAll()).SIDE_EFFECT(DoEraseAll()));
         m_expectations.push_back(NAMED_ALLOW_CALL(nvm, EraseKey(_)).SIDE_EFFECT(DoEraseKey(_1)));
-        m_expectations.push_back(NAMED_ALLOW_CALL(nvm, GetUint32_t(_)).RETURN(DoGetUint32_t(_1)));
+        m_expectations.push_back(NAMED_ALLOW_CALL(nvm, GetBlob(_, _)).RETURN(DoGetBlob(_1, _2)));
         m_expectations.push_back(
-            NAMED_ALLOW_CALL(nvm, SetUint32_t(_, _)).SIDE_EFFECT(DoSetUint32_t(_1, _2)));
-        m_expectations.push_back(NAMED_ALLOW_CALL(nvm, GetString(_)).RETURN(DoGetString(_1)));
-        m_expectations.push_back(
-            NAMED_ALLOW_CALL(nvm, SetString(_, _)).SIDE_EFFECT(DoSetString(_1, _2)));
+            NAMED_ALLOW_CALL(nvm, SetBlob(_, _)).SIDE_EFFECT(DoSetBlob(_1, _2)));
     }
 
     // Start, or restart, the board. Uncommitted NVM changes are lost, like on the target
@@ -113,17 +114,16 @@ public:
                                       AS::traccar::last_sent_utc> {}));
     }
 
-    // As if written (and committed) by an earlier boot
-    void PresetNvm(const std::string& key, uint32_t value)
+    // As if written (and committed) by an earlier boot. As INvm stores them: numbers as 4 bytes
+    void PresetNvm(uint32_t key, uint32_t value)
     {
-        m_staged.numbers[key] = value;
-        m_committed.numbers[key] = value;
+        Preset(key, std::as_bytes(std::span(&value, 1)));
     }
 
-    void PresetNvm(const std::string& key, const std::string& value)
+    // And strings with the NUL
+    void PresetNvm(uint32_t key, const std::string& value)
     {
-        m_staged.strings[key] = value;
-        m_committed.strings[key] = value;
+        Preset(key, std::as_bytes(std::span(value.c_str(), value.size() + 1)));
     }
 
     unsigned CommitCount() const
@@ -135,11 +135,15 @@ public:
     std::unique_ptr<Board> board;
 
 private:
-    struct Contents
+    using Contents = std::unordered_map<uint32_t, std::vector<uint8_t>>;
+
+    void Preset(uint32_t key, std::span<const std::byte> data)
     {
-        std::unordered_map<std::string, uint32_t> numbers;
-        std::unordered_map<std::string, std::string> strings;
-    };
+        const auto bytes = std::span(reinterpret_cast<const uint8_t*>(data.data()), data.size());
+
+        m_staged[key].assign(bytes.begin(), bytes.end());
+        m_committed[key] = m_staged[key];
+    }
 
     void DoCommit()
     {
@@ -152,38 +156,29 @@ private:
         m_staged = {};
     }
 
-    void DoEraseKey(const char* key)
+    void DoEraseKey(uint32_t key)
     {
-        m_staged.numbers.erase(key);
-        m_staged.strings.erase(key);
+        m_staged.erase(key);
     }
 
-    std::optional<uint32_t> DoGetUint32_t(const char* key)
+    std::optional<size_t> DoGetBlob(uint32_t key, std::span<uint8_t> data)
     {
-        if (auto it = m_staged.numbers.find(key); it != m_staged.numbers.end())
+        auto it = m_staged.find(key);
+        if (it == m_staged.end())
         {
-            return it->second;
+            return std::nullopt;
         }
-        return std::nullopt;
-    }
-
-    void DoSetUint32_t(const char* key, uint32_t value)
-    {
-        m_staged.numbers[key] = value;
-    }
-
-    std::optional<std::string> DoGetString(const char* key)
-    {
-        if (auto it = m_staged.strings.find(key); it != m_staged.strings.end())
+        if (it->second.size() <= data.size())
         {
-            return it->second;
+            std::ranges::copy(it->second, data.begin());
         }
-        return std::nullopt;
+
+        return it->second.size();
     }
 
-    void DoSetString(const char* key, const std::string_view value)
+    void DoSetBlob(uint32_t key, std::span<const uint8_t> data)
     {
-        m_staged.strings[key] = value;
+        m_staged[key].assign(data.begin(), data.end());
     }
 
     Contents m_staged;
@@ -268,8 +263,8 @@ TEST_CASE_FIXTURE(Fixture, "the consumption is stored when the moped stops")
 
 TEST_CASE_FIXTURE(Fixture, "the demo mode makes the storage thread ignore Wh storage")
 {
-    PresetNvm("C", std::bit_cast<uint32_t>(5.0f));
-    PresetNvm("g", std::bit_cast<uint32_t>(1.0f));
+    PresetNvm('C', std::bit_cast<uint32_t>(5.0f));
+    PresetNvm('g', std::bit_cast<uint32_t>(1.0f));
     StartBoard();
     REQUIRE(State().Get<AS::wh_consumed>() == 5.0f);
 
@@ -306,29 +301,29 @@ TEST_CASE_FIXTURE(Fixture, "the demo mode makes the storage thread ignore Wh sto
 TEST_CASE_FIXTURE(Fixture, "settings stored by an earlier firmware are read")
 {
     // The NVM keys must not change, or devices in the field lose their settings
-    PresetNvm("M", 45);
-    PresetNvm("6", std::to_underlying(Profile::kMoped45));
-    PresetNvm("B", 14);
-    PresetNvm("A", 30);
-    PresetNvm("R", 15);
-    PresetNvm("S", std::to_underlying(SpeedometerType::kBoth));
-    PresetNvm("P", 4000);
-    PresetNvm("4", 250);
-    PresetNvm("5", std::to_underlying(HistogramMode::kConsumption));
-    PresetNvm("r", 1);
-    PresetNvm("T", std::to_underlying(TileStyle::kLandscape));
-    PresetNvm("f", 1);
-    PresetNvm("G", 1);
-    PresetNvm("c", 0);
-    PresetNvm("b", 0);
-    PresetNvm("x", 1234);
-    PresetNvm("y", 5678);
-    PresetNvm("0", 81);
-    PresetNvm("1", 82);
-    PresetNvm("2", 83);
-    PresetNvm("3", 84);
-    PresetNvm("L", std::to_underlying(BrightnessMode::kMedium));
-    PresetNvm("W", std::string("home@secret^work@pw"));
+    PresetNvm('M', 45);
+    PresetNvm('6', std::to_underlying(Profile::kMoped45));
+    PresetNvm('B', 14);
+    PresetNvm('A', 30);
+    PresetNvm('R', 15);
+    PresetNvm('S', std::to_underlying(SpeedometerType::kBoth));
+    PresetNvm('P', 4000);
+    PresetNvm('4', 250);
+    PresetNvm('5', std::to_underlying(HistogramMode::kConsumption));
+    PresetNvm('r', 1);
+    PresetNvm('T', std::to_underlying(TileStyle::kLandscape));
+    PresetNvm('f', 1);
+    PresetNvm('G', 1);
+    PresetNvm('c', 0);
+    PresetNvm('b', 0);
+    PresetNvm('x', 1234);
+    PresetNvm('y', 5678);
+    PresetNvm('0', 81);
+    PresetNvm('1', 82);
+    PresetNvm('2', 83);
+    PresetNvm('3', 84);
+    PresetNvm('L', std::to_underlying(BrightnessMode::kMedium));
+    PresetNvm('W', std::string("home@secret^work@pw"));
 
     StartBoard();
 
@@ -407,10 +402,12 @@ TEST_CASE_FIXTURE(Fixture, "only changed settings are written to the NVM")
     StartBoard();
     DoRunLoop();
 
-    auto r_no_other = NAMED_FORBID_CALL(nvm, SetUint32_t(_, _));
-    auto r_no_string = NAMED_FORBID_CALL(nvm, SetString(_, _));
+    auto r_no_other = NAMED_FORBID_CALL(nvm, SetBlob(_, _));
     // The last matching expectation is used
-    auto r_write = NAMED_REQUIRE_CALL(nvm, SetUint32_t(_, 3000u)).WITH(std::string_view(_1) == "P");
+    auto r_write = NAMED_REQUIRE_CALL(nvm, SetBlob('P', _))
+                       .WITH(_2.size() == sizeof(uint32_t) &&
+                             std::bit_cast<std::array<uint8_t, 4>>(3000u) ==
+                                 std::array<uint8_t, 4> {_2[0], _2[1], _2[2], _2[3]});
     const auto commits_before = CommitCount();
 
     State().Set<Conf::max_watts>(3000);
@@ -428,7 +425,7 @@ TEST_CASE_FIXTURE(Fixture, "settings changed before the storage thread starts ar
     const TraccarSettings traccar {.url = "https://pi.tail.ts.net", .id = "k3v9", .demo_id = "p8"};
     const WifiSsidData networks {{{"cafe", "latte"}}};
 
-    PresetNvm("M", 60);
+    PresetNvm('M', 60);
     CreateBoard();
 
     // E.g., imported from the SD card by another thread, which was started first
@@ -457,12 +454,12 @@ TEST_CASE_FIXTURE(Fixture, "settings changed before the storage thread starts ar
 
 TEST_CASE_FIXTURE(Fixture, "nothing is written to the NVM at startup, unless changed")
 {
-    PresetNvm("M", 60);
-    PresetNvm("Z", 60);
-    PresetNvm("W", std::string("home@secret"));
-    PresetNvm("U", std::string("https://pi.tail.ts.net"));
+    PresetNvm('M', 60);
+    PresetNvm('Z', 60);
+    PresetNvm('W', std::string("home@secret"));
+    PresetNvm('U', std::string("https://pi.tail.ts.net"));
     // Replaced by the default
-    PresetNvm("6", 77);
+    PresetNvm('6', 77);
 
     StartBoard();
     DoRunLoop();
@@ -472,7 +469,7 @@ TEST_CASE_FIXTURE(Fixture, "nothing is written to the NVM at startup, unless cha
 
 TEST_CASE_FIXTURE(Fixture, "broken wifi network entries are skipped")
 {
-    PresetNvm("W", std::string("home@secret^no separator^^work@pw"));
+    PresetNvm('W', std::string("home@secret^no separator^^work@pw"));
 
     StartBoard();
 
@@ -482,7 +479,7 @@ TEST_CASE_FIXTURE(Fixture, "broken wifi network entries are skipped")
 
 TEST_CASE_FIXTURE(Fixture, "wifi passwords can be empty or contain the separator")
 {
-    PresetNvm("W", std::string("open@^cafe@la@tte"));
+    PresetNvm('W', std::string("open@^cafe@la@tte"));
 
     StartBoard();
 
@@ -492,11 +489,11 @@ TEST_CASE_FIXTURE(Fixture, "wifi passwords can be empty or contain the separator
 
 TEST_CASE_FIXTURE(Fixture, "invalid enum values in the NVM are replaced by the defaults")
 {
-    PresetNvm("6", 77);
-    PresetNvm("S", std::to_underlying(SpeedometerType::kValueCount));
-    PresetNvm("5", 255);
-    PresetNvm("T", std::to_underlying(TileStyle::kValueCount));
-    PresetNvm("L", std::to_underlying(BrightnessMode::kValueCount));
+    PresetNvm('6', 77);
+    PresetNvm('S', std::to_underlying(SpeedometerType::kValueCount));
+    PresetNvm('5', 255);
+    PresetNvm('T', std::to_underlying(TileStyle::kValueCount));
+    PresetNvm('L', std::to_underlying(BrightnessMode::kValueCount));
 
     StartBoard();
 
@@ -563,7 +560,7 @@ TEST_CASE_FIXTURE(Fixture, "the timezone is stored to the NVM")
 TEST_CASE_FIXTURE(Fixture, "the timezone stored by an earlier firmware is read")
 {
     // The key must not change. Stored in the low 16 bits
-    PresetNvm("Z", static_cast<uint16_t>(-60));
+    PresetNvm('Z', static_cast<uint16_t>(-60));
     StartBoard();
 
     REQUIRE(State().Get<AS::timezone>() == -60);
@@ -574,7 +571,7 @@ TEST_CASE_FIXTURE(Fixture, "invalid timezones in the NVM are replaced by UTC")
     // Outside of UTC-12..UTC+14, e.g., a corrupt NVM
     WHEN("it's too large")
     {
-        PresetNvm("Z", 15 * 60);
+        PresetNvm('Z', 15 * 60);
         StartBoard();
 
         THEN("UTC is used")
@@ -585,7 +582,7 @@ TEST_CASE_FIXTURE(Fixture, "invalid timezones in the NVM are replaced by UTC")
 
     WHEN("it's too small")
     {
-        PresetNvm("Z", static_cast<uint16_t>(-13 * 60));
+        PresetNvm('Z', static_cast<uint16_t>(-13 * 60));
         StartBoard();
 
         THEN("UTC is used")

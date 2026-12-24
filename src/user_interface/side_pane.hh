@@ -24,7 +24,7 @@ public:
     };
 
     // The part of the screen (left of the power bar). Change to e.g., / 2 to experiment
-    static constexpr int32_t kWidth = (hal::kDisplayWidth - kPowerBarWidth) / 3;
+    static constexpr int32_t kWidth = (hal::GetDisplayExtents().width - kPowerBarWidth) / 3;
 
     // on_dismissed is called with the id when the user dismisses a message (not on RemoveMessage)
     SidePane(lv_obj_t* parent, std::function<void(uint32_t id)> on_dismissed);

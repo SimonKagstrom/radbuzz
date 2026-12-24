@@ -33,10 +33,10 @@ DisplayQt::SaveScreenshot(const char* filename)
 {
     QImage screenshot = *m_screen;
 
-    if constexpr (hal::kDisplayRotation != hal::Rotation::k0)
+    if constexpr (hal::GetDisplayRotation() != hal::Rotation::k0)
     {
         QTransform transform;
-        switch (hal::kDisplayRotation)
+        switch (hal::GetDisplayRotation())
         {
         case hal::Rotation::k90:
             transform.rotate(-90);
@@ -72,20 +72,23 @@ DisplayQt::eventFilter(QObject* watched, QEvent* event)
         auto* mouse_event = static_cast<QGraphicsSceneMouseEvent*>(event);
         const auto bounds = m_pixmap->sceneBoundingRect();
         const double scale_x =
-            bounds.width() > 0.0 ? static_cast<double>(hal::kDisplayWidth) / bounds.width() : 1.0;
-        const double scale_y = bounds.height() > 0.0
-                                   ? static_cast<double>(hal::kDisplayHeight) / bounds.height()
-                                   : 1.0;
+            bounds.width() > 0.0
+                ? static_cast<double>(hal::GetDisplayExtents().width) / bounds.width()
+                : 1.0;
+        const double scale_y =
+            bounds.height() > 0.0
+                ? static_cast<double>(hal::GetDisplayExtents().height) / bounds.height()
+                : 1.0;
         const int32_t x =
             std::clamp<int32_t>(static_cast<int32_t>(std::lround(
                                     (mouse_event->scenePos().x() - bounds.left()) * scale_x)),
                                 0,
-                                static_cast<int32_t>(hal::kDisplayWidth) - 1);
+                                static_cast<int32_t>(hal::GetDisplayExtents().width) - 1);
         const int32_t y =
             std::clamp<int32_t>(static_cast<int32_t>(std::lround(
                                     (mouse_event->scenePos().y() - bounds.top()) * scale_y)),
                                 0,
-                                static_cast<int32_t>(hal::kDisplayHeight) - 1);
+                                static_cast<int32_t>(hal::GetDisplayExtents().height) - 1);
         hal::ITouch::Data touch_data {};
         touch_data.x = static_cast<uint16_t>(x);
         touch_data.y = static_cast<uint16_t>(y);
@@ -100,22 +103,24 @@ DisplayQt::eventFilter(QObject* watched, QEvent* event)
         if (mouse_event->buttons() & Qt::LeftButton)
         {
             const auto bounds = m_pixmap->sceneBoundingRect();
-            const double scale_x = bounds.width() > 0.0
-                                       ? static_cast<double>(hal::kDisplayWidth) / bounds.width()
-                                       : 1.0;
-            const double scale_y = bounds.height() > 0.0
-                                       ? static_cast<double>(hal::kDisplayHeight) / bounds.height()
-                                       : 1.0;
+            const double scale_x =
+                bounds.width() > 0.0
+                    ? static_cast<double>(hal::GetDisplayExtents().width) / bounds.width()
+                    : 1.0;
+            const double scale_y =
+                bounds.height() > 0.0
+                    ? static_cast<double>(hal::GetDisplayExtents().height) / bounds.height()
+                    : 1.0;
             const int32_t x =
                 std::clamp<int32_t>(static_cast<int32_t>(std::lround(
                                         (mouse_event->scenePos().x() - bounds.left()) * scale_x)),
                                     0,
-                                    static_cast<int32_t>(hal::kDisplayWidth) - 1);
+                                    static_cast<int32_t>(hal::GetDisplayExtents().width) - 1);
             const int32_t y =
                 std::clamp<int32_t>(static_cast<int32_t>(std::lround(
                                         (mouse_event->scenePos().y() - bounds.top()) * scale_y)),
                                     0,
-                                    static_cast<int32_t>(hal::kDisplayHeight) - 1);
+                                    static_cast<int32_t>(hal::GetDisplayExtents().height) - 1);
             hal::ITouch::Data touch_data {};
             touch_data.x = static_cast<uint16_t>(x);
             touch_data.y = static_cast<uint16_t>(y);
@@ -130,20 +135,23 @@ DisplayQt::eventFilter(QObject* watched, QEvent* event)
         auto* mouse_event = static_cast<QGraphicsSceneMouseEvent*>(event);
         const auto bounds = m_pixmap->sceneBoundingRect();
         const double scale_x =
-            bounds.width() > 0.0 ? static_cast<double>(hal::kDisplayWidth) / bounds.width() : 1.0;
-        const double scale_y = bounds.height() > 0.0
-                                   ? static_cast<double>(hal::kDisplayHeight) / bounds.height()
-                                   : 1.0;
+            bounds.width() > 0.0
+                ? static_cast<double>(hal::GetDisplayExtents().width) / bounds.width()
+                : 1.0;
+        const double scale_y =
+            bounds.height() > 0.0
+                ? static_cast<double>(hal::GetDisplayExtents().height) / bounds.height()
+                : 1.0;
         const int32_t x =
             std::clamp<int32_t>(static_cast<int32_t>(std::lround(
                                     (mouse_event->scenePos().x() - bounds.left()) * scale_x)),
                                 0,
-                                static_cast<int32_t>(hal::kDisplayWidth) - 1);
+                                static_cast<int32_t>(hal::GetDisplayExtents().width) - 1);
         const int32_t y =
             std::clamp<int32_t>(static_cast<int32_t>(std::lround(
                                     (mouse_event->scenePos().y() - bounds.top()) * scale_y)),
                                 0,
-                                static_cast<int32_t>(hal::kDisplayHeight) - 1);
+                                static_cast<int32_t>(hal::GetDisplayExtents().height) - 1);
         hal::ITouch::Data touch_data {};
         touch_data.x = static_cast<uint16_t>(x);
         touch_data.y = static_cast<uint16_t>(y);
@@ -266,10 +274,10 @@ DisplayQt::UpdateScreen()
     }
 
     // If it's rotated, rotate the image back to run the code, but get usable output
-    if constexpr (hal::kDisplayRotation != hal::Rotation::k0)
+    if constexpr (hal::GetDisplayRotation() != hal::Rotation::k0)
     {
         QTransform transform;
-        switch (hal::kDisplayRotation)
+        switch (hal::GetDisplayRotation())
         {
         case hal::Rotation::k90:
             transform.rotate(-90);
@@ -306,10 +314,12 @@ DisplayQt::GetActiveTouchData()
     hal::ITouch::Data data;
     while (m_touch_data_queue.pop(data))
     {
-        data.x = std::clamp(
-            data.x, static_cast<uint16_t>(0), static_cast<uint16_t>(hal::kDisplayWidth - 1));
-        data.y = std::clamp(
-            data.y, static_cast<uint16_t>(0), static_cast<uint16_t>(hal::kDisplayHeight - 1));
+        data.x = std::clamp(data.x,
+                            static_cast<uint16_t>(0),
+                            static_cast<uint16_t>(hal::GetDisplayExtents().width - 1));
+        data.y = std::clamp(data.y,
+                            static_cast<uint16_t>(0),
+                            static_cast<uint16_t>(hal::GetDisplayExtents().height - 1));
         m_data_vector.push_back(data);
     }
 

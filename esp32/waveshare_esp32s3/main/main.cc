@@ -134,8 +134,8 @@ CreateDisplay()
         .timings =
             {
                 .pclk_hz = 15 * 1000 * 1000,
-                .h_res = hal::kDisplayWidth,
-                .v_res = hal::kDisplayHeight,
+                .h_res = hal::GetDisplayExtents().width,
+                .v_res = hal::GetDisplayExtents().height,
                 .hsync_pulse_width = 8,
                 .hsync_back_porch = 10,
                 .hsync_front_porch = 50,
@@ -153,7 +153,7 @@ CreateDisplay()
         .data_width = 16,
         .bits_per_pixel = 16,
         .num_fbs = 0,
-        .bounce_buffer_size_px = hal::kDisplayWidth * 10,
+        .bounce_buffer_size_px = hal::GetDisplayExtents().width * 10,
         .sram_trans_align = 64, // Deprecated
         .dma_burst_size = 64,
         .hsync_gpio_num = kTftHSYNCPin,

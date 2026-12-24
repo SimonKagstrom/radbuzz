@@ -36,46 +36,47 @@ struct Setting
 
     static constexpr auto kDefaultValue = static_cast<Type>(AS::DefaultValue<S>());
 
-    const char* key;
+    uint32_t key;
 };
 
-// The keys must never change, since they are what is stored in the NVM
+// The keys must never change, since they are what is stored in the NVM. Characters, which
+// are stored by the same names as when the keys were strings (see ToNvmKeyName())
 constexpr auto kSettings = std::tuple {
-    Setting<Conf::max_speedometer_speed> {"M"},
-    Setting<Conf::profile> {"6"},
-    Setting<Conf::battery_cell_series> {"B"},
-    Setting<Conf::battery_amp_hours> {"A"},
-    Setting<Conf::wh_per_km_for_range_estimation> {"R"},
-    Setting<Conf::speedometer_type> {"S"},
-    Setting<Conf::max_watts> {"P"},
-    Setting<Conf::recent_power_distance> {"4"},
-    Setting<Conf::histogram_mode> {"5"},
-    Setting<Conf::rotate_map> {"r"},
-    Setting<Conf::tile_style> {"T"},
-    Setting<Conf::show_gps_speed> {"G"},
-    Setting<Conf::show_clock> {"c"},
-    Setting<Conf::show_speech_bubbles> {"b"},
-    Setting<Conf::controller_overheat_temperature> {"0"},
-    Setting<Conf::motor_overheat_temperature> {"1"},
-    Setting<Conf::bms_overheat_temperature> {"2"},
-    Setting<Conf::cell_overheat_temperature> {"3"},
-    Setting<AS::wifi::ssid_file_hash> {"h"},
-    Setting<AS::demo::next_start_utc> {"d"},
-    Setting<AS::traccar::configuration_file_hash> {"t"},
-    Setting<AS::traccar::last_sent_utc> {"u"},
-    Setting<Conf::brightness_mode> {"L"},
+    Setting<Conf::max_speedometer_speed> {'M'},
+    Setting<Conf::profile> {'6'},
+    Setting<Conf::battery_cell_series> {'B'},
+    Setting<Conf::battery_amp_hours> {'A'},
+    Setting<Conf::wh_per_km_for_range_estimation> {'R'},
+    Setting<Conf::speedometer_type> {'S'},
+    Setting<Conf::max_watts> {'P'},
+    Setting<Conf::recent_power_distance> {'4'},
+    Setting<Conf::histogram_mode> {'5'},
+    Setting<Conf::rotate_map> {'r'},
+    Setting<Conf::tile_style> {'T'},
+    Setting<Conf::show_gps_speed> {'G'},
+    Setting<Conf::show_clock> {'c'},
+    Setting<Conf::show_speech_bubbles> {'b'},
+    Setting<Conf::controller_overheat_temperature> {'0'},
+    Setting<Conf::motor_overheat_temperature> {'1'},
+    Setting<Conf::bms_overheat_temperature> {'2'},
+    Setting<Conf::cell_overheat_temperature> {'3'},
+    Setting<AS::wifi::ssid_file_hash> {'h'},
+    Setting<AS::demo::next_start_utc> {'d'},
+    Setting<AS::traccar::configuration_file_hash> {'t'},
+    Setting<AS::traccar::last_sent_utc> {'u'},
+    Setting<Conf::brightness_mode> {'L'},
 };
 
 // Not plain configuration values, handled separately
-constexpr auto kHomeXPositionKey = "x";
-constexpr auto kHomeYPositionKey = "y";
-constexpr auto kWifiNetworksKey = "W";
-constexpr auto kWhConsumedKey = "C";
-constexpr auto kWhRegeneratedKey = "g";
-constexpr auto kTimezoneKey = "Z";
-constexpr auto kTraccarUrlKey = "U";
-constexpr auto kTraccarIdKey = "I";
-constexpr auto kTraccarDemoIdKey = "D";
+constexpr uint32_t kHomeXPositionKey = 'x';
+constexpr uint32_t kHomeYPositionKey = 'y';
+constexpr uint32_t kWifiNetworksKey = 'W';
+constexpr uint32_t kWhConsumedKey = 'C';
+constexpr uint32_t kWhRegeneratedKey = 'g';
+constexpr uint32_t kTimezoneKey = 'Z';
+constexpr uint32_t kTraccarUrlKey = 'U';
+constexpr uint32_t kTraccarIdKey = 'I';
+constexpr uint32_t kTraccarDemoIdKey = 'D';
 
 // UTC-12 to UTC+14 (Kiribati), in minutes
 constexpr int16_t kMinTimezone = -12 * 60;
@@ -91,15 +92,15 @@ ForEachSetting(Function&& function)
 consteval bool
 KeysAreUnique()
 {
-    std::vector<std::string_view> keys {kHomeXPositionKey,
-                                        kHomeYPositionKey,
-                                        kWifiNetworksKey,
-                                        kWhConsumedKey,
-                                        kWhRegeneratedKey,
-                                        kTimezoneKey,
-                                        kTraccarUrlKey,
-                                        kTraccarIdKey,
-                                        kTraccarDemoIdKey};
+    std::vector<uint32_t> keys {kHomeXPositionKey,
+                                kHomeYPositionKey,
+                                kWifiNetworksKey,
+                                kWhConsumedKey,
+                                kWhRegeneratedKey,
+                                kTimezoneKey,
+                                kTraccarUrlKey,
+                                kTraccarIdKey,
+                                kTraccarDemoIdKey};
     ForEachSetting([&keys](const auto& setting) { keys.push_back(setting.key); });
 
     std::ranges::sort(keys);

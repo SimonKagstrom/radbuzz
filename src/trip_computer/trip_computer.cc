@@ -379,7 +379,7 @@ TripComputer::UpdateSpeedAndTime(uint32_t distance_now)
 void
 TripComputer::UpdateTripLog()
 {
-    if (m_state.Get<AS::gps_status>() != GpsStatus::kPositionValid)
+    if (m_state.Get<AS::gps::status>() != GpsStatus::kPositionValid)
     {
         return;
     }

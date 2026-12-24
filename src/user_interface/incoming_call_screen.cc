@@ -13,7 +13,7 @@ constexpr auto kMargin = 16;
 constexpr auto kButtonHeight = 96;
 
 // Keep clear of the indicator column on the right (and the power bar)
-constexpr auto kUsableWidth = hal::kDisplayWidth - kPowerBarWidth - 48 - kMargin;
+constexpr auto kUsableWidth = hal::GetDisplayExtents().width - kPowerBarWidth - 48 - kMargin;
 constexpr auto kButtonWidth = (kUsableWidth - 3 * kMargin) / 2;
 
 // Center in the area left of the power bar
@@ -39,7 +39,7 @@ IncomingCallScreen::IncomingCallScreen(UserInterface& parent)
         *label = ui::CreateLabel(m_screen);
         lv_obj_set_style_text_align(*label, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
         // Fixed width, so that long names are cut off and stay centered
-        lv_obj_set_width(*label, hal::kDisplayWidth - kPowerBarWidth - 2 * kMargin);
+        lv_obj_set_width(*label, hal::GetDisplayExtents().width - kPowerBarWidth - 2 * kMargin);
         lv_label_set_long_mode(*label, LV_LABEL_LONG_DOT);
     }
     lv_obj_align(m_name_label, LV_ALIGN_TOP_MID, kCenterXOffset, kNameY);

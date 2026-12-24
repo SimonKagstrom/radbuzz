@@ -163,7 +163,7 @@ public:
 
     void Update(ApplicationState& state) final
     {
-        if (state.Get<AS::gps_status>() == GpsStatus::kPositionValid)
+        if (state.Get<AS::gps::status>() == GpsStatus::kPositionValid)
         {
             lv_obj_set_hidden(m_indicator_label, true);
             return;
@@ -171,7 +171,7 @@ public:
 
         // Show
         lv_obj_set_hidden(m_indicator_label, false);
-        if (state.Get<AS::gps_status>() == GpsStatus::kNoFix)
+        if (state.Get<AS::gps::status>() == GpsStatus::kNoFix)
         {
             lv_label_set_text(m_indicator_label,
                               fmt::format("#ffa500 {}# ", LV_SYMBOL_GPS).c_str());

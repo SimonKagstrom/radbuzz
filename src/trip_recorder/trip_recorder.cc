@@ -159,7 +159,7 @@ TripRecorder::Record(const GpsData& data)
         return;
     }
 
-    auto utc = m_state.Get<AS::gps_utc>();
+    auto utc = m_state.Get<AS::gps::utc>();
     if (utc == 0 || utc == m_last_utc)
     {
         return;

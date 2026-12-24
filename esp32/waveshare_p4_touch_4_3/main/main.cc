@@ -356,7 +356,7 @@ app_main(void)
     // Start with the background color, and let the UI draw on top of that. Flip, since that
     // also writes the frame buffer back from the cache
     std::fill_n(display->GetFrameBuffer(hal::IDisplay::Owner::kSoftware),
-                hal::kDisplayWidth * hal::kDisplayHeight,
+                hal::GetDisplayExtents().width * hal::GetDisplayExtents().height,
                 lv_color_to_u16(UserInterface::GetBackgroundColor()));
     display->Flip();
     // Until the brightness controller takes over

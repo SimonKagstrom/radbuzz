@@ -405,8 +405,8 @@ app_main(void)
     };
 
     const esp_lcd_touch_config_t tp_cfg = {
-        .x_max = hal::kDisplayWidth,
-        .y_max = hal::kDisplayHeight,
+        .x_max = hal::GetDisplayExtents().width,
+        .y_max = hal::GetDisplayExtents().height,
         .rst_gpio_num = GPIO_NUM_NC,
         .int_gpio_num = GPIO_NUM_NC,
         .levels =

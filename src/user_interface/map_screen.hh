@@ -46,8 +46,10 @@ private:
     TileCache& m_tile_cache;
 
     SingleColorImage m_background {kBgSize, kBgSize, 2, 0x0000}; // Oversized for rotation
-    SingleColorImage m_background_rotated {
-        hal::kDisplayWidth, hal::kDisplayHeight, 2, 0x0000}; // Rotated view target
+    SingleColorImage m_background_rotated {hal::GetDisplayExtents().width,
+                                           hal::GetDisplayExtents().height,
+                                           2,
+                                           0x0000}; // Rotated view target
 
     BlankAlphaImage m_position_dot {32, 32};
     lv_obj_t* m_position_dot_obj {nullptr};
@@ -55,13 +57,13 @@ private:
     lv_obj_t* m_home_label {nullptr};
 
     // The horizontal center of the visible map (moved right by the side pane)
-    int32_t m_center_x {hal::kDisplayWidth / 2};
+    int32_t m_center_x {hal::GetDisplayExtents().width / 2};
     bool m_laid_out_for_side_pane {false};
 
     Point m_current_view_center {0, 0, kDefaultZoom};
     Point m_current_range_circle_center {0, 0, kDefaultZoom};
-    int32_t m_rotation_pivot_x {hal::kDisplayWidth / 2};
-    int32_t m_rotation_pivot_y {hal::kDisplayHeight / 2};
+    int32_t m_rotation_pivot_x {hal::GetDisplayExtents().width / 2};
+    int32_t m_rotation_pivot_y {hal::GetDisplayExtents().height / 2};
     uint16_t m_rotation {0};
     os::TimerHandle m_touch_timer;
 

@@ -24,10 +24,10 @@ MainWindow::MainWindow(ApplicationState& application_state,
 {
     m_ui->setupUi(this);
 
-    auto display_w = hal::kDisplayWidth;
-    auto display_h = hal::kDisplayHeight;
+    auto display_w = hal::GetDisplayExtents().width;
+    auto display_h = hal::GetDisplayExtents().height;
 
-    if constexpr (hal::kDisplayRotation != hal::Rotation::k0)
+    if constexpr (hal::GetDisplayRotation() != hal::Rotation::k0)
     {
         std::swap(display_w, display_h);
     }
@@ -109,9 +109,8 @@ MainWindow::MainWindow(ApplicationState& application_state,
         m_wifi_client.SimulateConnectionLoss();
     });
 
-    connect(m_ui->startUpgradePushButton, &QPushButton::clicked, []() {
-        g_upgrade_started = true;
-    });
+    connect(
+        m_ui->startUpgradePushButton, &QPushButton::clicked, []() { g_upgrade_started = true; });
 
     m_speedometer = std::make_unique<SpeedometerQt>(m_ui->speedometerGraphicsView);
 }

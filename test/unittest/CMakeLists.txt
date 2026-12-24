@@ -14,16 +14,11 @@ set(TOP ${CMAKE_CURRENT_LIST_DIR}/../../)
 
 add_subdirectory(${TOP} radbuzz)
 
+# With the parameters for libmaelir's application state tests
 generate_application_state(radbuzz_unittest_application_state
     BASE
         radbuzz_application_state
-    FILES
-        unittest_parameters.yml
-)
-
-target_include_directories(radbuzz_unittest_application_state
-PUBLIC
-    include
+        libmaelir_unittest_parameters
 )
 
 add_library(generated_application_state ALIAS radbuzz_unittest_application_state)
@@ -48,7 +43,6 @@ endif()
 add_executable(unittest_radbuzz
     main.cc
     test_app_simulator.cc
-    test_application_state.cc
     test_buzz_handler.cc
     test_double_tap_detector.cc
     test_gps_reader.cc

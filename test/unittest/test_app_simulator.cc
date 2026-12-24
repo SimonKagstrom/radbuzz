@@ -35,7 +35,7 @@ public:
     // Within a second, where the steps are at least 50 ms
     bool IsSoonAfter(uint32_t start_utc)
     {
-        const auto utc = state.Get<AS::gps_utc>();
+        const auto utc = state.Get<AS::gps::utc>();
 
         return utc > start_utc && utc <= start_utc + 21;
     }
@@ -71,13 +71,13 @@ TEST_CASE_FIXTURE(Fixture, "the GPS time isn't set outside of demo mode")
     RunLoopWhileReady();
     AdvanceTimeAndRunLoop(1s);
 
-    CHECK(state.Get<AS::gps_utc>() == 0);
+    CHECK(state.Get<AS::gps::utc>() == 0);
 }
 
 TEST_CASE_FIXTURE(Fixture, "the demo GPS time runs faster than real time")
 {
     // A real GPS time is ignored, since the demo time would race ahead of it anyway
-    state.Set<AS::gps_utc>(kUtc);
+    state.Set<AS::gps::utc>(kUtc);
     SetDemoMode(true);
 
     THEN("it starts from a fixed time")
@@ -92,7 +92,7 @@ TEST_CASE_FIXTURE(Fixture, "the demo GPS time runs faster than real time")
 
         THEN("a second passes for each step")
         {
-            CHECK(state.Get<AS::gps_utc>() >= kDemoStartUtc + 1 + 5);
+            CHECK(state.Get<AS::gps::utc>() >= kDemoStartUtc + 1 + 5);
         }
     }
 }
@@ -133,13 +133,13 @@ TEST_CASE_FIXTURE(Fixture, "the demo GPS time steps forward for each start of de
         {
             AdvanceTimeAndRunLoop(1s);
 
-            const auto before = state.Get<AS::gps_utc>();
+            const auto before = state.Get<AS::gps::utc>();
             post_office.Send<MSG::reset_trip>();
             AdvanceTimeAndRunLoop(1s);
 
             THEN("the time just continues, so the next trip also has new times")
             {
-                CHECK(state.Get<AS::gps_utc>() > before);
+                CHECK(state.Get<AS::gps::utc>() > before);
                 CHECK(IsSoonAfter(before));
                 CHECK(state.Get<AS::demo::next_start_utc>() == kDemoStartUtc + kStep);
             }
@@ -147,14 +147,14 @@ TEST_CASE_FIXTURE(Fixture, "the demo GPS time steps forward for each start of de
 
         AND_WHEN("demo mode is turned off")
         {
-            const auto before = state.Get<AS::gps_utc>();
+            const auto before = state.Get<AS::gps::utc>();
 
             SetDemoMode(false);
             AdvanceTimeAndRunLoop(1s);
 
             THEN("the time stops, without a step")
             {
-                CHECK(state.Get<AS::gps_utc>() == before);
+                CHECK(state.Get<AS::gps::utc>() == before);
                 CHECK(state.Get<AS::demo::next_start_utc>() == kDemoStartUtc + kStep);
             }
 
