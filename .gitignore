@@ -2,8 +2,8 @@
 *osm_api_key.txt
 
 # Kicad
-schematics/.history/
-schematics/*.lck
+schematics/**/.history/
+schematics/**/*.lck
 schematics/*-backups/
 schematics/fp-info-cache
 schematics/*.kicad_prl
