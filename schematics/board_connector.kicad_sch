@@ -2213,6 +2213,16 @@
 	)
 	(wire
 		(pts
+			(xy 132.08 97.79) (xy 134.62 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "46d60ce9-5d77-4aa9-bed4-280cf90979d2")
+	)
+	(wire
+		(pts
 			(xy 177.8 121.92) (xy 147.32 121.92)
 		)
 		(stroke
@@ -2423,16 +2433,6 @@
 	)
 	(wire
 		(pts
-			(xy 147.32 97.79) (xy 151.13 97.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "bb3f51be-69f7-47ba-b16e-78f4edb96619")
-	)
-	(wire
-		(pts
 			(xy 177.8 64.77) (xy 177.8 74.93)
 		)
 		(stroke
@@ -2453,6 +2453,16 @@
 	)
 	(wire
 		(pts
+			(xy 147.32 97.79) (xy 151.13 97.79)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "cb8a7a5d-a985-4772-891c-038bcb3ff7f5")
+	)
+	(wire
+		(pts
 			(xy 147.32 64.77) (xy 177.8 64.77)
 		)
 		(stroke
@@ -2460,16 +2470,6 @@
 			(type default)
 		)
 		(uuid "cee51d8d-8ad8-4342-bdc4-6cc730aa1fe2")
-	)
-	(wire
-		(pts
-			(xy 132.08 97.79) (xy 134.62 97.79)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "cfe922d8-70c2-4f37-9268-6a7fd1357007")
 	)
 	(wire
 		(pts
@@ -2567,17 +2567,17 @@
 	)
 	(global_label "CAN_TX"
 		(shape input)
-		(at 151.13 97.79 0)
+		(at 132.08 97.79 180)
 		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify left)
+			(justify right)
 		)
 		(uuid "178e366c-d7a2-44ae-bff9-121318c8649c")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 160.949 97.79 0)
+			(at 122.261 97.79 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2585,7 +2585,7 @@
 				(font
 					(size 1.27 1.27)
 				)
-				(justify left)
+				(justify right)
 			)
 		)
 	)
@@ -2639,17 +2639,17 @@
 	)
 	(global_label "CAN_RX"
 		(shape input)
-		(at 132.08 97.79 180)
+		(at 151.13 97.79 0)
 		(fields_autoplaced yes)
 		(effects
 			(font
 				(size 1.27 1.27)
 			)
-			(justify right)
+			(justify left)
 		)
 		(uuid "313c03ff-7f2e-477a-91a1-63b449980d38")
 		(property "Intersheetrefs" "${INTERSHEET_REFS}"
-			(at 121.9586 97.79 0)
+			(at 161.2514 97.79 0)
 			(hide yes)
 			(show_name no)
 			(do_not_autoplace no)
@@ -2657,7 +2657,7 @@
 				(font
 					(size 1.27 1.27)
 				)
-				(justify right)
+				(justify left)
 			)
 		)
 	)
