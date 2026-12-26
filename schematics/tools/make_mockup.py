@@ -51,12 +51,15 @@ HEADER_REF = "J2"
 HEADER_DRILL_MM = 1.3
 HEADER_FOOTPRINT = "PinHeader_2x20"
 
-# Parts left out when --skip is not given. J9 is the GPS module's header, which
-# is soldered to the module rather than fitted to the board.
-DEFAULT_SKIP = ("J9",)
+# Parts left out when --skip is not given, so that the real ones can be fitted to
+# the print: J9 is the GPS module's header, JP1 and JP3 are jumper headers and
+# the others are JST connectors.
+DEFAULT_SKIP = ("J1", "J3", "J5", "J6", "J9", "JP1", "JP3")
 
-# Estimated heights in mm for parts with no 3D model in the KiCad library.
-FALLBACK_HEIGHTS = {"F1": 1.8}
+# Heights in mm that replace the KiCad 3D model's height, for parts with no model
+# or with a model of the wrong height. F1 is an estimate. C14-C17 are 20 mm tall
+# according to their datasheet, about twice the height of KiCad's model.
+FALLBACK_HEIGHTS = {"F1": 1.8, "C14": 20.0, "C15": 20.0, "C16": 20.0, "C17": 20.0}
 DEFAULT_HEIGHT = 0.6
 MIN_HEIGHT = 0.6
 
