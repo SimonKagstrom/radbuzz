@@ -198,6 +198,9 @@ public:
                         std::vector<MessageBox::Button> buttons);
 
 private:
+    // Running for this long means that an updated application works
+    static constexpr auto kApplicationValidTime = 10s;
+
     void SetHelp(bool on);
 
     struct CurrentTrip
@@ -299,6 +302,7 @@ private:
     os::TimerHandle m_menu_destructor;
     os::TimerHandle m_show_all_indicators_timer;
     os::TimerHandle m_show_help_timer;
+    os::TimerHandle m_application_valid_timer;
 
     lv_indev_t* m_lvgl_input_dev {nullptr};
     lv_indev_t* m_lvgl_touch_input_dev {nullptr};

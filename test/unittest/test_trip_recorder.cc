@@ -52,9 +52,10 @@ public:
     {
         {
             // Written on destruction
-            auto qw = state.CheckoutQueuedWriter<AS::gps::utc, AS::position, AS::pixel_position>();
+            auto qw =
+                state.CheckoutQueuedWriter<AS::gps::utc, AS::gps::position, AS::pixel_position>();
             qw.Set<AS::gps::utc>(utc);
-            qw.Set<AS::position>({.position = position, .speed = speed, .heading = 90});
+            qw.Set<AS::gps::position>({.position = position, .speed = speed, .heading = 90});
             qw.Set<AS::pixel_position>(*Wgs84ToOsmPoint(position, kDefaultZoom));
         }
 

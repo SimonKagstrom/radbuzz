@@ -294,7 +294,7 @@ MapScreen::Update()
         m_current_view_center = pixel_position;
         if (follow_mode)
         {
-            const float heading = m_parent.m_state.Get<AS::position>()->heading;
+            const float heading = m_parent.m_state.Get<AS::gps::position>()->heading;
             const float normalized_rotation = std::fmod(heading + 180, 360.0f);
             m_rotation = static_cast<uint16_t>(std::lround(normalized_rotation));
             m_rotation_pivot_x = follow_anchor_x;

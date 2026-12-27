@@ -4,11 +4,11 @@
 #include "ble_server_host.hh"
 #include "ble_server_qt.hh"
 #include "blitter_host.hh"
-#include "brightness_controller.hh"
 #include "buzz_handler.hh"
 #include "clock_handler.hh"
 #include "filesystem.hh"
 #include "gadget_bridge.hh"
+#include "geographic_brightness_controller.hh"
 #include "gps_reader.hh"
 #include "https_client.hh"
 #include "input.hh"
@@ -30,6 +30,7 @@
 #include "trip_computer.hh"
 #include "trip_recorder.hh"
 #include "user_interface.hh"
+#include "version.hh"
 #include "wgs84_to_osm_point.hh"
 #include "wifi_client_host.hh"
 #include "wifi_handler.hh"
@@ -69,6 +70,8 @@ main(int argc, char* argv[])
     // Before demo mode is set, so that it's a change for the simulator
     auto app_simulator = std::make_unique<AppSimulator>(application_state, post_office);
 
+    // E.g., sent to the phone by GadgetBridge
+    application_state.Set<AS::software_version>(std::string(kSoftwareVersion));
     application_state.Set<AS::wifi::connected>(true);
     application_state.Set<AS::demo_mode>(!use_ble);
     // Stored by VESC, so update to 100km + some random number here
@@ -103,7 +106,8 @@ main(int argc, char* argv[])
 
     // Threads
     auto storage = std::make_unique<Storage>(application_state, *nvm_host);
-    auto ota_updater_thread = std::make_unique<OtaUpdater>(*ota_updater, application_state);
+    auto ota_updater_thread =
+        std::make_unique<OtaUpdater>(*ota_updater, application_state, post_office);
     auto wifi_handler =
         std::make_unique<WifiHandler>(application_state, post_office, *filesystem, *wifi_client);
     auto input = std::make_unique<Input>(window.GetButtonGpio(), window, window.GetTouch());
@@ -127,10 +131,10 @@ main(int argc, char* argv[])
         window.GetLeftBuzzer(), window.GetRightBuzzer(), application_state);
     auto temperature_monitor = std::make_unique<TemperatureMonitor>(application_state);
     auto clock_handler = std::make_unique<ClockHandler>(application_state, post_office);
-    auto brightness_controller = std::make_unique<BrightnessController>(
+    auto brightness_controller = std::make_unique<GeographicBrightnessController>(
         window.GetDisplayBrightness(),
         application_state,
-        BrightnessController::Levels {.night = 10, .dusk = 30, .low_sun = 60, .day = 100},
+        GeographicBrightnessController::Levels {.night = 10, .dusk = 30, .low_sun = 60, .day = 100},
         HomePositionOrDefault(*application_state.Get<AS::configuration::home_position>()));
     auto user_interface = std::make_unique<UserInterface>(window.GetDisplay(),
                                                           *blitter,

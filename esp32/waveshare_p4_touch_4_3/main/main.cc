@@ -3,13 +3,13 @@
 #include "ble_connection.hh"
 #include "ble_server_esp32.hh"
 #include "blitter_esp32.hh"
-#include "brightness_controller.hh"
 #include "button_debouncer.hh"
 #include "buzz_handler.hh"
 #include "can_esp32.hh"
 #include "clock_handler.hh"
 #include "filesystem.hh"
 #include "gadget_bridge.hh"
+#include "geographic_brightness_controller.hh"
 #include "gpio_esp32.hh"
 #include "gps_reader.hh"
 #include "httpd_ota_updater_esp32.hh"
@@ -36,6 +36,7 @@
 #include "uart_esp32.hh"
 #include "uart_gps_esp32.hh"
 #include "user_interface.hh"
+#include "version.hh"
 #include "vesc_can_bus_handler.hh"
 #include "wifi_client_esp32.hh"
 #include "wifi_handler.hh"
@@ -325,6 +326,9 @@ app_main(void)
     static ApplicationState application_state;
     static PostOffice<MSG::AllMessages> post_office;
 
+    // E.g., sent to the phone by GadgetBridge
+    application_state.Set<AS::software_version>(std::string(kSoftwareVersion));
+
     gpio_config_t io_conf = {};
     //
     //    io_conf.mode = GPIO_MODE_OUTPUT;
@@ -409,7 +413,8 @@ app_main(void)
     // Over the regular Wifi connection (started from the menu)
     auto httpd_ota_updater =
         std::make_unique<TargetHttpdOtaUpdater>(*display, TargetHttpdOtaUpdater::Mode::kStation);
-    auto ota_updater = std::make_unique<OtaUpdater>(*httpd_ota_updater, application_state);
+    auto ota_updater =
+        std::make_unique<OtaUpdater>(*httpd_ota_updater, application_state, post_office);
 
     auto user_interface = std::make_unique<UserInterface>(*display,
                                                           *blitter,
@@ -535,10 +540,10 @@ app_main(void)
         application_state, post_office, *filesystem, *traccar_https_client);
     auto temperature_monitor = std::make_unique<TemperatureMonitor>(application_state);
     auto clock_handler = std::make_unique<ClockHandler>(application_state, post_office);
-    auto brightness_controller = std::make_unique<BrightnessController>(
+    auto brightness_controller = std::make_unique<GeographicBrightnessController>(
         *backlight,
         application_state,
-        BrightnessController::Levels {.night = 10, .dusk = 30, .low_sun = 60, .day = 100},
+        GeographicBrightnessController::Levels {.night = 10, .dusk = 30, .low_sun = 60, .day = 100},
         HomePositionOrDefault(*application_state.Get<AS::configuration::home_position>()));
 
     auto ble_server = std::make_unique<BleServerEsp32>();

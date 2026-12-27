@@ -116,7 +116,7 @@ AppSimulator::OnActivation()
     auto qw = m_application_state.CheckoutQueuedWriter<AS::navigation::turn_symbol,
                                                        AS::navigation::next_street,
                                                        AS::navigation::distance_to_next,
-                                                       AS::position,
+                                                       AS::gps::position,
                                                        AS::pixel_position,
                                                        AS::gps::status,
                                                        AS::gps::utc,
@@ -250,7 +250,7 @@ AppSimulator::OnActivation()
         .bms_temperature = static_cast<uint8_t>(25 + rand() % 2),
     };
 
-    qw.Set<AS::position>(mangled);
+    qw.Set<AS::gps::position>(mangled);
     qw.Set<AS::pixel_position>(m_current_point);
     qw.Set<AS::gps::status>(GpsStatus::kPositionValid);
     // A second per step, so that time runs faster than in reality

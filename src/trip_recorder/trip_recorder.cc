@@ -140,7 +140,7 @@ TripRecorder::OnActivation()
     // The pixel position is less noisy than the GPS position, and changes only when moving at
     // least a few meters. Written together with the position and time by the GPS reader
     m_state_cache.Pull()
-        .OnChanged<AS::pixel_position>([this]() { Record(*m_state.Get<AS::position>()); })
+        .OnChanged<AS::pixel_position>([this]() { Record(*m_state.Get<AS::gps::position>()); })
         .OnNewValue<AS::is_moving>([this](auto is_moving) {
             if (!is_moving)
             {

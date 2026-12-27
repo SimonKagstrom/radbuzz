@@ -61,8 +61,9 @@ target_link_libraries(radbuzz_qt
     ble_connection
     ble_server_host
     ble_server_qt
-    brightness_controller
+    geographic_brightness_controller
     gadget_bridge
+    git_version_header
     king_shark_bms
     lvgl
     opportunistic_semaphore

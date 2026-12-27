@@ -365,6 +365,14 @@ UserInterface::OnStartup()
 
         return std::nullopt;
     });
+
+    // An updated application is rolled back on the next reset unless this is sent. Ignored if
+    // it's not newly updated
+    m_application_valid_timer = StartTimer(kApplicationValidTime, [this]() {
+        m_post_office.Send<MSG::application_is_valid>();
+
+        return std::nullopt;
+    });
 }
 
 void

@@ -51,11 +51,12 @@ target_link_libraries(${COMPONENT_TARGET}
     blitter_esp32
     ble_connection
     ble_server_esp32
-    brightness_controller
     button_debouncer
     can_esp32
     clock_handler
     gadget_bridge
+    geographic_brightness_controller
+    git_version_header
     king_shark_bms
     vesc_can_bus_handler
     rotary_encoder

@@ -232,8 +232,9 @@ SpeedometerOnlyScreen::Update()
 {
     if (m_parent.m_state.Get<AS::gps::status>() == GpsStatus::kPositionValid)
     {
-        lv_label_set_text(m_small_speedometer_label,
-                          fmt::format("{}", m_parent.m_state.Get<AS::position>()->speed).c_str());
+        lv_label_set_text(
+            m_small_speedometer_label,
+            fmt::format("{}", m_parent.m_state.Get<AS::gps::position>()->speed).c_str());
     }
     else
     {

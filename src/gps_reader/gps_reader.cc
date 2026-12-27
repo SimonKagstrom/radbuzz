@@ -40,9 +40,10 @@ GpsReader::OnActivation()
         m_heading = data->heading;
     }
 
-    auto qw =
-        m_application_state
-            .CheckoutQueuedWriter<AS::position, AS::pixel_position, AS::gps::status, AS::gps::utc>();
+    auto qw = m_application_state.CheckoutQueuedWriter<AS::gps::position,
+                                                       AS::pixel_position,
+                                                       AS::gps::status,
+                                                       AS::gps::utc>();
 
 
     if (m_application_state.Get<AS::demo_mode>())
@@ -88,7 +89,7 @@ GpsReader::OnActivation()
     mangled.speed = *m_speed * 1.852f; // Convert from knots to km/h
 
     // Disable, and restart again
-    qw.Set<AS::position>(mangled);
+    qw.Set<AS::gps::position>(mangled);
     if (auto pixel_pos = Wgs84ToOsmPoint(mangled.position, kDefaultZoom); pixel_pos)
     {
         qw.Set<AS::pixel_position>(*pixel_pos);

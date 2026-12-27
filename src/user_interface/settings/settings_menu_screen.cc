@@ -207,7 +207,7 @@ SettingsMenuScreen::OnActivation()
                                   ConfigurationSetter<Conf::show_speech_bubbles>(state));
     settings_page.AddSeparator();
     settings_page.AddEntry("Perform OTA update", [this]() {
-        m_parent.m_state.Set<AS::ota_update_active>(true);
+        m_parent.m_state.Set<AS::ota::active>(true);
         m_parent.m_state.Set<AS::demo_mode>(false);
 
         m_parent.ActivateScreen(*m_parent.m_ota_update_screen);

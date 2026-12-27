@@ -86,7 +86,7 @@ DigitalSpeedometerWidget::Update(ApplicationState& state,
     }
 
     auto speedometer_type = state.Get<AS::configuration::speedometer_type>();
-    auto gps_speed = std::max(0.0f, state.Get<AS::position>()->speed);
+    auto gps_speed = std::max(0.0f, state.Get<AS::gps::position>()->speed);
 
     if (show_speedometer && (speedometer_type == SpeedometerType::kDigital ||
                              speedometer_type == SpeedometerType::kBoth))

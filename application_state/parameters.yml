@@ -6,8 +6,8 @@ cpp_includes:
   - "time.hh"
 
 
-# Navigation and calls are in libmaelir's gadget_bridge.yml, battery::soc and wifi::connected in
-# parameters_common.yml
+# Extends libmaelir's states, in external/libmaelir/application_state/ (e.g., navigation, gps and
+# wifi::connected)
 parameters:
   is_moving:
     type: bool
