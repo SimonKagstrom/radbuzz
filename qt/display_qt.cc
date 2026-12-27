@@ -216,28 +216,14 @@ void
 DisplayQt::UpdateScreen()
 {
     auto lock = std::lock_guard(m_staged_frame_mutex);
-    auto* src = m_staged_frame.data();
-    auto src_stride = m_display_width;
 
-    for (int y = 0; y < m_display_height; ++y)
-    {
-        for (int x = 0; x < m_display_width; ++x)
-        {
-            auto rgb565 = src[y * src_stride + x];
-            auto r = (rgb565 >> 11) & 0x1F;
-            auto g = (rgb565 >> 5) & 0x3F;
-            auto b = rgb565 & 0x1F;
-
-            r = (r * 255) / 31;
-            g = (g * 255) / 63;
-            b = (b * 255) / 31;
-
-            auto color = QColor(r, g, b);
-
-            m_screen->setPixelColor(x, y, color);
-        }
-    }
-
+    // Deep copy, since the format differs
+    *m_screen = QImage(static_cast<const uchar*>(static_cast<const void*>(m_staged_frame.data())),
+                       m_display_width,
+                       m_display_height,
+                       m_display_width * static_cast<int>(sizeof(uint16_t)),
+                       QImage::Format_RGB16)
+                    .convertToFormat(QImage::Format_RGB32);
 
     // (from copilot)
     QPixmap pixmap = QPixmap::fromImage(*m_screen);
