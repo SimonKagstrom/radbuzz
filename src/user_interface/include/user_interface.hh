@@ -10,20 +10,24 @@
 #include "hal/i_input.hh"
 #include "hal/i_pm.hh"
 #include "i_display_properties.hh"
+#include "image.hh"
 #include "input.hh"
 #include "menu_screen.hh"
 #include "message_box.hh"
 #include "messages.hh"
 #include "ota_updater.hh"
 #include "post_office.hh"
+#include "screen_slide.hh"
 #include "speech_bubble.hh"
 #include "tile_cache.hh"
 #include "trip_computer.hh"
 #include "wgs84_to_osm_point.hh"
 
+#include <array>
 #include <etl/queue_spsc_atomic.h>
 #include <lvgl.h>
 #include <optional>
+#include <span>
 
 class MapScreen;
 class TripMeterScreen;
@@ -237,8 +241,28 @@ private:
     // Return to the screen which was active before the call
     void EndIncomingCall();
 
+    enum class Transition : uint8_t
+    {
+        kNone,
+        // Slide the next screen up, or the current down. Only on rotated displays
+        kNext,
+        kPrevious,
+    };
+
+    // LVGL has rendered a full frame
+    void OnFrameRendered(uint16_t* frame);
+    // Fill the back buffer of the display and flip it
+    void Present(std::span<const hal::BlitOperation> blits);
+
+    // Slide from the last rendered frame to the next one. Can also be used within a screen
+    void PrepareSlide(Transition transition);
+    // Show the next frame of the ongoing slide. Returns the time to the one after that
+    milliseconds StepSlide();
+
     // Force activates even during the startup indicator display
-    void ActivateScreen(ScreenBase& screen, bool force = false)
+    void ActivateScreen(ScreenBase& screen,
+                        Transition transition = Transition::kNone,
+                        bool force = false)
     {
         if (!force && m_show_all_indicators_timer && !m_show_all_indicators_timer->IsExpired())
         {
@@ -246,6 +270,7 @@ private:
             return;
         }
 
+        PrepareSlide(transition);
         screen.OnActivation();
         screen.Activate();
         if (m_current_screen)
@@ -278,8 +303,13 @@ private:
     lv_font_t m_theme_font {};
     uint32_t m_next_redraw_time {0};
 
-    hal::BlitOperation m_rotation_blit_operation {};
-
+    // With rotation, LVGL renders to the first of these. They are swapped before a slide, so that
+    // the second then has the old screen
+    std::array<uint16_t*, 2> m_render_buffers {};
+    std::unique_ptr<SingleColorImage> m_extra_render_buffer;
+    // Started when the new screen has been rendered
+    std::optional<ScreenSlide::Direction> m_pending_slide;
+    std::optional<ScreenSlide> m_slide;
 
     etl::queue_spsc_atomic<Input::Event, 8> m_input_queue;
     int16_t m_enc_diff {0};

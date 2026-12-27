@@ -613,35 +613,43 @@ MapScreen::HandleInput(const Input::Event& event)
         m_home_hold_timer = nullptr;
     }
 
+    // The zoom levels are like screens of their own
+    auto slide_to_zoom = [this](uint8_t zoom, UserInterface::Transition transition) {
+        m_parent.PrepareSlide(transition);
+        SetZoom(zoom);
+    };
+
     if (dx == -1)
     {
         // Ugly
         if (m_zoom == kDefaultZoom)
         {
-            SetZoom(kCityZoom);
+            slide_to_zoom(kCityZoom, UserInterface::Transition::kPrevious);
         }
         else if (m_zoom == kCityZoom)
         {
-            SetZoom(kLandscapeZoom);
+            slide_to_zoom(kLandscapeZoom, UserInterface::Transition::kPrevious);
         }
         else
         {
-            m_parent.ActivateScreen(*m_parent.m_trip_meter_screen);
+            m_parent.ActivateScreen(*m_parent.m_trip_meter_screen,
+                                    UserInterface::Transition::kPrevious);
         }
     }
     else if (dx == 1)
     {
         if (m_zoom == kLandscapeZoom)
         {
-            SetZoom(kCityZoom);
+            slide_to_zoom(kCityZoom, UserInterface::Transition::kNext);
         }
         else if (m_zoom == kCityZoom)
         {
-            SetZoom(kDefaultZoom);
+            slide_to_zoom(kDefaultZoom, UserInterface::Transition::kNext);
         }
         else
         {
-            m_parent.ActivateScreen(*m_parent.m_speedometer_only_screen);
+            m_parent.ActivateScreen(*m_parent.m_speedometer_only_screen,
+                                    UserInterface::Transition::kNext);
         }
     }
 

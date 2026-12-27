@@ -35,8 +35,11 @@ target_compile_options(pngdec PRIVATE -fno-sanitize=alignment)
 add_library(filesystem_implementation ALIAS mock_filesystem)
 add_library(https_client_implementation ALIAS mock_https_client)
 if(NOT TARGET display_properties)
-    add_library(display_properties ALIAS display_800x800)
+    # Rotated, like on the waveshare_p4_touch_4_3
+    add_library(display_properties ALIAS display_800x480)
 endif()
+
+add_subdirectory(${TOP}/external/libmaelir/ports/qt/blitter_host blitter_host)
 
 
 
@@ -48,6 +51,7 @@ add_executable(unittest_radbuzz
     test_gps_reader.cc
     test_king_shark_bms.cc
     test_king_shark_packet_protocol.cc
+    test_screen_slide.cc
     test_speedometer_handler.cc
     test_storage.cc
     test_tile_cache.cc
@@ -71,6 +75,7 @@ PRIVATE
 target_link_libraries(unittest_radbuzz
     app_simulator
     application_state
+    blitter_host
     buzz_handler
     king_shark_bms
     mock_filesystem

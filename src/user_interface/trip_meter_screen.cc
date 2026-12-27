@@ -360,12 +360,13 @@ TripMeterScreen::HandleInput(const Input::Event& event)
 
     if (dx == -1)
     {
-        m_parent.ActivateScreen(*m_parent.m_speedometer_only_screen);
+        m_parent.ActivateScreen(*m_parent.m_speedometer_only_screen,
+                                UserInterface::Transition::kPrevious);
     }
     else if (dx == 1)
     {
         map_screen->SetZoom(kLandscapeZoom);
-        m_parent.ActivateScreen(*m_parent.m_map_screen);
+        m_parent.ActivateScreen(*m_parent.m_map_screen, UserInterface::Transition::kNext);
     }
 }
 

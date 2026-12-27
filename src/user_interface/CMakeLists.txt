@@ -100,6 +100,7 @@ add_library(user_interface EXCLUDE_FROM_ALL
     message_box.cc
     navigation_widget.cc
     ota_update_screen.cc
+    screen_slide.cc
     settings/password_entry.cc
     settings/settings_menu_screen.cc
     settings/wifi_network_list.cc

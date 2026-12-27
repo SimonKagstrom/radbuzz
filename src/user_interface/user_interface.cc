@@ -61,6 +61,24 @@ GetGlyphLeftRight(const lv_font_t* font, uint32_t letter)
     return {dsc.ofs_x, dsc.ofs_x + dsc.box_w};
 }
 
+constexpr auto kDisplayIsRotated = hal::GetDisplayRotation() != hal::Rotation::k0;
+
+// Slides are paced by Flip(), which waits for vsync. This is for displays where it doesn't, and
+// short enough to not miss the next vsync otherwise
+constexpr uint32_t kMinSlideFrameTimeMs = 5;
+
+// Full frames. The second is optional
+void
+SetLvglBuffers(lv_display_t* display, uint16_t* first, uint16_t* second)
+{
+    lv_display_set_buffers(display,
+                           first,
+                           second,
+                           sizeof(uint16_t) * hal::GetDisplayExtents().width *
+                               hal::GetDisplayExtents().height,
+                           lv_display_render_mode_t::LV_DISPLAY_RENDER_MODE_FULL);
+}
+
 } // namespace
 
 
@@ -170,44 +188,18 @@ UserInterface::OnStartup()
     // With rotation, LVGL renders into the rotation buffer, which is then rotated straight
     // into the display back buffer on flush. Without rotation, LVGL renders directly
     // into the display frame buffers.
-    constexpr auto kPanelIsSwapped = hal::GetDisplayRotation() == hal::Rotation::k90 ||
-                                     hal::GetDisplayRotation() == hal::Rotation::k270;
-    m_rotation_blit_operation = {
-        .src_data = f_rotate,
-        .dst_data = nullptr, // Set on flush
-        .src_width = static_cast<int16_t>(hal::GetDisplayExtents().width),
-        .src_height = static_cast<int16_t>(hal::GetDisplayExtents().height),
-        .src_offset_x = 0,
-        .src_offset_y = 0,
-        // The panel, before rotation
-        .dst_stride = static_cast<int16_t>(kPanelIsSwapped ? hal::GetDisplayExtents().height
-                                                           : hal::GetDisplayExtents().width),
-        .dst_height = static_cast<int16_t>(kPanelIsSwapped ? hal::GetDisplayExtents().width
-                                                           : hal::GetDisplayExtents().height),
-        .dst_offset_x = 0,
-        .dst_offset_y = 0,
-        .width = static_cast<int16_t>(hal::GetDisplayExtents().width),
-        .height = static_cast<int16_t>(hal::GetDisplayExtents().height),
-        .rotation = hal::GetDisplayRotation(),
-    };
-
-    if constexpr (hal::GetDisplayRotation() != hal::Rotation::k0)
+    if constexpr (kDisplayIsRotated)
     {
-        lv_display_set_buffers(m_lvgl_display,
-                               f_rotate,
-                               nullptr,
-                               sizeof(uint16_t) * hal::GetDisplayExtents().width *
-                                   hal::GetDisplayExtents().height,
-                               lv_display_render_mode_t::LV_DISPLAY_RENDER_MODE_FULL);
+        m_extra_render_buffer = std::make_unique<SingleColorImage>(hal::GetDisplayExtents().width,
+                                                                   hal::GetDisplayExtents().height,
+                                                                   sizeof(uint16_t),
+                                                                   0x0000);
+        m_render_buffers = {f_rotate, m_extra_render_buffer->WritableData16()};
+        SetLvglBuffers(m_lvgl_display, m_render_buffers[0], nullptr);
     }
     else
     {
-        lv_display_set_buffers(m_lvgl_display,
-                               f1,
-                               f2,
-                               sizeof(uint16_t) * hal::GetDisplayExtents().width *
-                                   hal::GetDisplayExtents().height,
-                               lv_display_render_mode_t::LV_DISPLAY_RENDER_MODE_FULL);
+        SetLvglBuffers(m_lvgl_display, f1, f2);
     }
     lv_display_set_user_data(m_lvgl_display, this);
     lv_display_set_flush_cb(
@@ -215,22 +207,8 @@ UserInterface::OnStartup()
         [](lv_display_t* display, const lv_area_t* area [[maybe_unused]], uint8_t* px_map) {
             if (lv_display_flush_is_last(display))
             {
-                auto p = static_cast<UserInterface*>(lv_display_get_user_data(display));
-                auto frame_buffer = reinterpret_cast<uint16_t*>(px_map);
-
-                p->DrawPowerBar(frame_buffer);
-                if constexpr (hal::GetDisplayRotation() != hal::Rotation::k0)
-                {
-                    // Flip() swaps buffers, so look up the current back buffer every time
-                    p->m_rotation_blit_operation.dst_data =
-                        p->m_display.GetFrameBuffer(hal::IDisplay::Owner::kSoftware);
-
-                    p->m_blitter.BlitOperations(
-                        std::span<const hal::BlitOperation> {&p->m_rotation_blit_operation, 1});
-                    p->m_blitter.WaitForBlitsDone();
-                }
-
-                p->m_display.Flip();
+                static_cast<UserInterface*>(lv_display_get_user_data(display))
+                    ->OnFrameRendered(reinterpret_cast<uint16_t*>(px_map));
             }
             lv_display_flush_ready(display);
         });
@@ -431,6 +409,89 @@ UserInterface::SetHelp(bool on)
 }
 
 
+void
+UserInterface::OnFrameRendered(uint16_t* frame)
+{
+    DrawPowerBar(frame);
+
+    if constexpr (kDisplayIsRotated)
+    {
+        if (m_pending_slide)
+        {
+            // Shown by the slide instead
+            m_slide.emplace(*m_pending_slide, m_render_buffers[1], frame, os::GetTimeStampRaw());
+            m_pending_slide = std::nullopt;
+            return;
+        }
+
+        const auto blit = CreatePanelBlit(frame,
+                                          m_display.GetFrameBuffer(hal::IDisplay::Owner::kSoftware),
+                                          0,
+                                          hal::GetDisplayExtents().height);
+        Present({&blit, 1});
+    }
+    else
+    {
+        m_display.Flip();
+    }
+}
+
+void
+UserInterface::Present(std::span<const hal::BlitOperation> blits)
+{
+    m_blitter.BlitOperations(blits);
+    m_blitter.WaitForBlitsDone();
+    m_display.Flip();
+}
+
+void
+UserInterface::PrepareSlide(Transition transition)
+{
+    if constexpr (!kDisplayIsRotated)
+    {
+        // LVGL renders directly to the display, so there's no old frame to keep
+        return;
+    }
+
+    if (transition == Transition::kNone)
+    {
+        m_pending_slide = std::nullopt;
+        return;
+    }
+
+    // If switching again before rendering, the old screen is still the one to slide from
+    if (!m_pending_slide)
+    {
+        std::swap(m_render_buffers[0], m_render_buffers[1]);
+        SetLvglBuffers(m_lvgl_display, m_render_buffers[0], nullptr);
+    }
+
+    m_pending_slide = transition == Transition::kNext ? ScreenSlide::Direction::kUp
+                                                      : ScreenSlide::Direction::kDown;
+}
+
+milliseconds
+UserInterface::StepSlide()
+{
+    const auto now = os::GetTimeStampRaw();
+    const auto done = m_slide->IsDone(now);
+
+    // Flip() swaps buffers, so look up the current back buffer every time
+    const auto blits =
+        m_slide->GetBlits(now, m_display.GetFrameBuffer(hal::IDisplay::Owner::kSoftware));
+    Present({blits.data(), blits.size()});
+
+    if (done)
+    {
+        m_slide = std::nullopt;
+        return 0ms;
+    }
+
+    const auto elapsed = os::GetTimeStampRaw() - now;
+
+    return milliseconds(kMinSlideFrameTimeMs - std::min(elapsed, kMinSlideFrameTimeMs));
+}
+
 // Tesla style gray + black / green power bar
 void
 UserInterface::DrawPowerBar(uint16_t* dst)
@@ -510,6 +571,14 @@ UserInterface::ResetTrip()
 std::optional<milliseconds>
 UserInterface::OnActivation()
 {
+    if (m_slide)
+    {
+        // Input and messages are handled afterwards
+        auto max_power = m_pm_lock->FullPower();
+
+        return StepSlide();
+    }
+
     m_mailbox->Collect()
         .On<MSG::incoming_call>([this](auto call) { ShowIncomingCall(*call); })
         .On<MSG::call_ended>([this](auto) { HideIncomingCall(); })
@@ -667,6 +736,12 @@ UserInterface::OnActivation()
     auto delay = lv_timer_handler();
     m_next_redraw_time = os::GetTimeStampRaw() + delay;
 
+    if (m_slide)
+    {
+        // Just started
+        return 0ms;
+    }
+
     if (lv_display_get_screen_loading(m_lvgl_display) ||
         // Half a second of activity on input (for animations)
         lv_display_get_inactive_time(m_lvgl_display) < 500)
@@ -693,7 +768,7 @@ UserInterface::ShowIncomingCall(const MSG::incoming_call& call)
     m_message_box = nullptr;
 
     m_screen_before_call = m_current_screen;
-    ActivateScreen(*call_screen, true);
+    ActivateScreen(*call_screen, Transition::kNone, true);
 }
 
 void
@@ -764,7 +839,7 @@ UserInterface::EndIncomingCall()
     auto previous = m_screen_before_call ? m_screen_before_call : m_speedometer_only_screen.get();
 
     m_screen_before_call = nullptr;
-    ActivateScreen(*previous, true);
+    ActivateScreen(*previous, Transition::kNone, true);
 }
 
 void
