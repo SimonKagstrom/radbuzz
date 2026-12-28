@@ -28,9 +28,9 @@ add_library(messages ALIAS radbuzz_messages)
 # include the common ones) instead of defining their own
 add_subdirectory(${TOP}/external/libmaelir/test/unittest libmaelir_unittests)
 
-# PNGdec does unaligned accesses on purpose
-target_compile_options(pngdec_zlib PRIVATE -fno-sanitize=alignment)
-target_compile_options(pngdec PRIVATE -fno-sanitize=alignment)
+# PNGdec does unaligned accesses on purpose. Optimized, since the tile cache tests decode many tiles
+target_compile_options(pngdec_zlib PRIVATE -fno-sanitize=alignment -O2)
+target_compile_options(pngdec PRIVATE -fno-sanitize=alignment -O2)
 
 add_library(filesystem_implementation ALIAS mock_filesystem)
 add_library(https_client_implementation ALIAS mock_https_client)

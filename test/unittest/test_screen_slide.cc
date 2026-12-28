@@ -75,11 +75,15 @@ public:
     // The number of pixels which don't show the frame, placed at frame_y, in these display rows
     int WrongPixels(Frame frame, int32_t frame_y, int32_t from_y, int32_t to_y) const
     {
+        // Every column takes time. Blits are rectangles, so check some, including both edges
+        constexpr auto kColumnStep = 17;
+        static_assert((kWidth - 1) % kColumnStep == 0);
+
         auto wrong = 0;
 
         for (auto y = from_y; y < to_y; ++y)
         {
-            for (int32_t x = 0; x < kWidth; ++x)
+            for (int32_t x = 0; x < kWidth; x += kColumnStep)
             {
                 wrong += DisplayPixel(x, y) != FramePixel(frame, x, y - frame_y);
             }
@@ -116,8 +120,9 @@ private:
         return m_panel[x * kHeight + kHeight - 1 - y];
     }
 
-    const std::vector<uint16_t> m_old = CreateFrame(Frame::kOld);
-    const std::vector<uint16_t> m_new = CreateFrame(Frame::kNew);
+    // Never modified, so only created once
+    inline static const std::vector<uint16_t> m_old = CreateFrame(Frame::kOld);
+    inline static const std::vector<uint16_t> m_new = CreateFrame(Frame::kNew);
     std::vector<uint16_t> m_panel = std::vector<uint16_t>(kWidth * kHeight, kUntouched);
 
     BlitterHost m_blitter_host;

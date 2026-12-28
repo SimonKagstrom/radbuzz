@@ -5,6 +5,7 @@
 #include "filesystem.hh"
 #include "hal/i_pm.hh"
 #include "https_client.hh"
+#include "i_display_properties.hh"
 #include "image.hh"
 #include "messages.hh"
 #include "mutex.hh"
@@ -18,6 +19,7 @@
 #include <deque>
 #include <etl/queue_spsc_atomic.h>
 #include <etl/unordered_set.h>
+#include <etl/vector.h>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -86,6 +88,22 @@ private:
         TileStyle style;
     };
 
+    enum class LoadResult : uint8_t
+    {
+        kLoaded,
+        kMissing,
+        kCorrupt,
+    };
+
+    // The most tiles needed to cover the display
+    static constexpr auto kMaxPreloadTiles =
+        ((hal::GetDisplayExtents().width + kTileSize - 1) / kTileSize + 1) *
+        ((hal::GetDisplayExtents().height + kTileSize - 1) / kTileSize + 1);
+    // Room for the tiles shown by the UI at another zoom as well
+    static_assert(kMaxPreloadTiles <= kTileCacheSize / 2);
+
+    using PreloadTiles = etl::vector<Tile, kMaxPreloadTiles>;
+
     class WebThread final : public os::BaseThread
     {
     public:
@@ -124,7 +142,18 @@ private:
     void LoadRegions();
     void SetStyle(TileStyle style);
 
+    // Load from disk to the cache. Missing tiles are requested from the server
+    LoadResult LoadTile(const Tile& t);
+
+    // Keep the map around the position in the cache, also when it's not shown
+    void PreloadAround(const Point& position);
+    // Load the next tile, if any. Returns true if there might be more
+    bool PreloadTile();
+    void RestartPreload();
+
     uint8_t EvictTile();
+    uint32_t HighestUseCount() const;
+    bool IsCached(const Tile& t) const;
 
     // helpers
     std::string GetTilePath(const Tile& t) const;
@@ -151,6 +180,11 @@ private:
     etl::queue_spsc_atomic<Tile, 8> m_get_from_coldstore;
     std::vector<Tile> m_get_from_server;
     std::vector<Tile> m_reload_tiles_from_server;
+
+    PreloadTiles m_preload_tiles;
+    // Not to be read from disk again, until written
+    PreloadTiles m_preload_failed;
+    bool m_preload_pending {false};
 
     TileRegions m_regions;
     // Written by the web thread

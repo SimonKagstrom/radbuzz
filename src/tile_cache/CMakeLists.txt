@@ -33,6 +33,7 @@ PUBLIC
     https_client
     base_thread
     application_state
+    display_properties
     painter
     filesystem_interface
     wgs84_to_osm_point

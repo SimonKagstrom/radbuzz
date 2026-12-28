@@ -57,6 +57,19 @@ TEST_CASE_FIXTURE(Fixture, "The GPS state is silent at start")
     REQUIRE(state.Get<AS::gps::status>() == GpsStatus::kSilent);
 }
 
+TEST_CASE_FIXTURE(Fixture, "The position is at home until there is a fix")
+{
+    state.Set<AS::configuration::home_position>(braxen);
+    GpsReader reader {state, mock_gps};
+
+    // The conversion can end up on the pixel next to it
+    const auto position = *state.Get<AS::pixel_position>();
+    CHECK(std::abs(position.x - braxen.x) <= 1);
+    CHECK(std::abs(position.y - braxen.y) <= 1);
+    CHECK(position.zoom == kDefaultZoom);
+    CHECK(state.Get<AS::gps::status>() == GpsStatus::kSilent);
+}
+
 TEST_CASE_FIXTURE(Fixture, "When started, the GPS reader will wait for data")
 {
     REQUIRE_CALL(mock_gps, WaitForData(_)).RETURN(std::nullopt);

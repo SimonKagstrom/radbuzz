@@ -3,7 +3,9 @@
 #include "png_decoder.hh"
 #include "tile_styles.hh"
 
+#include <algorithm>
 #include <mutex>
+#include <ranges>
 
 namespace
 {
@@ -113,6 +115,7 @@ TileCache::OnActivation()
         m_regions.Visit(ToTile(pixel_position));
         m_regions.Visit(ToTile(OsmPointToPoint(pixel_position, kCityZoom)));
         m_regions.Visit(ToTile(OsmPointToPoint(pixel_position, kLandscapeZoom)));
+        PreloadAround(pixel_position);
     });
 
     StyledTile written;
@@ -122,6 +125,13 @@ TileCache::OnActivation()
         if (written.style == m_style)
         {
             m_regions.TileOnDisk(written.tile);
+
+            if (auto it = std::ranges::find(m_preload_failed, written.tile);
+                it != m_preload_failed.end())
+            {
+                m_preload_failed.erase(it);
+                m_preload_pending = true;
+            }
         }
     }
 
@@ -130,6 +140,7 @@ TileCache::OnActivation()
     {
         // Retry the tiles which failed last time
         m_regions.RestartRound();
+        RestartPreload();
     }
     m_wifi_was_connected = wifi_connected;
 
@@ -140,7 +151,13 @@ TileCache::OnActivation()
 
     SaveRegionsIfDirty();
 
-    if (more_to_check)
+    // Last, and one at a time, since the tiles requested by the UI are more important
+    if (m_preload_pending)
+    {
+        m_preload_pending = PreloadTile();
+    }
+
+    if (more_to_check || m_preload_pending)
     {
         // Continue checking the disk soon, but let others run in between
         return 10ms;
@@ -171,62 +188,144 @@ TileCache::FillFromColdStore()
 
     // Tiles loaded in this pass
     auto loaded_tiles = 0u;
+    auto already_cached = false;
 
     while (m_get_from_coldstore.pop(t))
     {
-        auto tile_id = TileId(t);
-        auto cached = std::ranges::find(m_tiles, tile_id);
-        if (cached != m_tiles.end())
+        if (IsCached(t))
         {
-            // Already cached
+            already_cached = true;
             continue;
         }
 
-        //        printf("Getting tile %d,%d from cold store\n", t.x, t.y);
-        auto data = ReadTile(t);
-
-        auto wifi_connected = m_state.Get<AS::wifi::connected>();
-
-        if (data)
+        switch (LoadTile(t))
         {
-            auto index = EvictTile();
-
-            auto lock = m_pm_lock->FullPower();
-            if (DecodePng(*data, m_image_cache[index]))
+        case LoadResult::kLoaded:
+            if (loaded_tiles == 0)
             {
-                // Successfully decoded, otherwise the evicted tile remains evicted
-                m_tiles[index] = tile_id;
-
-                if (loaded_tiles == 0)
-                {
-                    // Draw the first tile directly, then the rest when all are loaded
-                    m_post_office.Send<MSG::tile_loaded>();
-                }
-                loaded_tiles++;
+                // Draw the first tile directly, then the rest when all are loaded
+                m_post_office.Send<MSG::tile_loaded>();
             }
-            else
+            loaded_tiles++;
+            break;
+        case LoadResult::kCorrupt:
+            // Reload it from the server
+            if (m_state.Get<AS::wifi::connected>())
             {
-                m_tiles[index] = 0;
-                m_image_cache[index].SetUseCount(0);
-
-                // Reload it from the server
-                if (wifi_connected)
-                {
-                    m_reload_tiles_from_server.push_back(t);
-                }
+                m_reload_tiles_from_server.push_back(t);
             }
-        }
-        else if (wifi_connected)
-        {
-            m_get_from_server.push_back(t);
+            break;
+        case LoadResult::kMissing:
+            break;
         }
     }
 
-    if (loaded_tiles > 1)
+    // Tiles can be requested by the UI while they are preloaded, which it doesn't know about
+    if (loaded_tiles > 1 || (loaded_tiles == 0 && already_cached))
     {
         // Awake anyone waiting for tiles (i.e., the UI)
         m_post_office.Send<MSG::tile_loaded>();
     }
+}
+
+TileCache::LoadResult
+TileCache::LoadTile(const Tile& t)
+{
+    auto data = ReadTile(t);
+
+    if (!data)
+    {
+        if (m_state.Get<AS::wifi::connected>())
+        {
+            m_get_from_server.push_back(t);
+        }
+        return LoadResult::kMissing;
+    }
+
+    auto index = EvictTile();
+    // Don't use the old tile while it's overwritten
+    m_tiles[index] = 0;
+
+    auto lock = m_pm_lock->FullPower();
+    if (!DecodePng(*data, m_image_cache[index]))
+    {
+        m_image_cache[index].SetUseCount(0);
+        return LoadResult::kCorrupt;
+    }
+    m_tiles[index] = TileId(t);
+
+    return LoadResult::kLoaded;
+}
+
+void
+TileCache::PreloadAround(const Point& position)
+{
+    if (position.zoom != kDefaultZoom)
+    {
+        // Not set yet
+        return;
+    }
+
+    constexpr auto kExtents = hal::GetDisplayExtents();
+    const auto first =
+        ToTile(position - Point {kExtents.width / 2, kExtents.height / 2, kDefaultZoom});
+    const auto last =
+        ToTile(position + Point {kExtents.width / 2 - 1, kExtents.height / 2 - 1, kDefaultZoom});
+
+    PreloadTiles tiles;
+    for (auto y = first.y; y <= last.y; ++y)
+    {
+        for (auto x = first.x; x <= last.x; ++x)
+        {
+            tiles.push_back({x, y, kDefaultZoom});
+        }
+    }
+
+    if (tiles != m_preload_tiles)
+    {
+        m_preload_tiles = tiles;
+        m_preload_failed.clear();
+    }
+
+    // Also if they are the same, since the use count should be updated
+    m_preload_pending = true;
+}
+
+bool
+TileCache::PreloadTile()
+{
+    // As recently used as the shown ones, to be kept when evicting
+    const auto use_count = HighestUseCount();
+    for (const auto& t : m_preload_tiles)
+    {
+        if (auto it = std::ranges::find(m_tiles, TileId(t)); it != m_tiles.end())
+        {
+            m_image_cache[it - m_tiles.begin()].SetUseCount(use_count);
+        }
+    }
+
+    for (const auto& t : m_preload_tiles)
+    {
+        if (IsCached(t) || std::ranges::contains(m_preload_failed, t))
+        {
+            continue;
+        }
+
+        if (LoadTile(t) != LoadResult::kLoaded)
+        {
+            m_preload_failed.push_back(t);
+        }
+        return true;
+    }
+
+    return false;
+}
+
+void
+TileCache::RestartPreload()
+{
+    m_preload_failed.clear();
+    m_preload_pending = true;
 }
 
 bool
@@ -348,6 +447,7 @@ TileCache::SetStyle(TileStyle style)
     }
     m_get_from_server.clear();
     m_reload_tiles_from_server.clear();
+    RestartPreload();
 
     m_post_office.Send<MSG::tile_loaded>();
 }
@@ -378,6 +478,18 @@ TileCache::EvictTile()
 
     m_image_cache[selected].SetUseCount(highest_use_count + 1);
     return selected;
+}
+
+uint32_t
+TileCache::HighestUseCount() const
+{
+    return std::ranges::max(m_image_cache | std::views::transform(&TileImage::UseCount));
+}
+
+bool
+TileCache::IsCached(const Tile& t) const
+{
+    return std::ranges::contains(m_tiles, TileId(t));
 }
 
 const Image&

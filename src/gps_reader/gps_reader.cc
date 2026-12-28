@@ -11,9 +11,13 @@ GpsReader::GpsReader(ApplicationState& application_state, hal::IGps& gps)
     : m_application_state(application_state)
     , m_gps(gps)
 {
-    auto stockholm = Wgs84ToOsmPoint({59.3293, 18.0686}, kDefaultZoom);
+    // Probably where the first fix will be, so that the right map is loaded in advance
+    auto home = HomePositionOrDefault(*m_application_state.Get<AS::configuration::home_position>());
 
-    m_application_state.Set<AS::pixel_position>(*stockholm);
+    if (auto pixel_position = Wgs84ToOsmPoint(home, kDefaultZoom); pixel_position)
+    {
+        m_application_state.Set<AS::pixel_position>(*pixel_position);
+    }
 }
 
 std::optional<milliseconds>
