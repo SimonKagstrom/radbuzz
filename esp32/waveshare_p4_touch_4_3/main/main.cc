@@ -7,6 +7,7 @@
 #include "buzz_handler.hh"
 #include "can_esp32.hh"
 #include "clock_handler.hh"
+#include "empty_watchdog.hh"
 #include "filesystem.hh"
 #include "gadget_bridge.hh"
 #include "geographic_brightness_controller.hh"
@@ -413,8 +414,9 @@ app_main(void)
     // Over the regular Wifi connection (started from the menu)
     auto httpd_ota_updater =
         std::make_unique<TargetHttpdOtaUpdater>(*display, TargetHttpdOtaUpdater::Mode::kStation);
+    auto watchdog = std::make_unique<EmptyWatchdog>();
     auto ota_updater =
-        std::make_unique<OtaUpdater>(*httpd_ota_updater, application_state, post_office);
+        std::make_unique<OtaUpdater>(*httpd_ota_updater, *watchdog, application_state, post_office);
 
     auto user_interface = std::make_unique<UserInterface>(*display,
                                                           *blitter,

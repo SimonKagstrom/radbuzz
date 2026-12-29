@@ -6,6 +6,7 @@
 #include "blitter_host.hh"
 #include "buzz_handler.hh"
 #include "clock_handler.hh"
+#include "empty_watchdog.hh"
 #include "filesystem.hh"
 #include "gadget_bridge.hh"
 #include "geographic_brightness_controller.hh"
@@ -103,11 +104,12 @@ main(int argc, char* argv[])
     auto nvm_host = std::make_unique<NvmHost>("nvm.txt");
     auto blitter = std::make_unique<BlitterHost>();
     auto ota_updater = std::make_unique<OtaUpdaterHost>(false);
+    auto watchdog = std::make_unique<EmptyWatchdog>();
 
     // Threads
     auto storage = std::make_unique<Storage>(application_state, *nvm_host);
     auto ota_updater_thread =
-        std::make_unique<OtaUpdater>(*ota_updater, application_state, post_office);
+        std::make_unique<OtaUpdater>(*ota_updater, *watchdog, application_state, post_office);
     auto wifi_handler =
         std::make_unique<WifiHandler>(application_state, post_office, *filesystem, *wifi_client);
     auto input = std::make_unique<Input>(window.GetButtonGpio(), window, window.GetTouch());
