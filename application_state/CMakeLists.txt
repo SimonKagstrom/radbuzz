@@ -8,6 +8,7 @@ generate_application_state(radbuzz_application_state
         battery_application_state
         bluetooth_application_state
         brightness_application_state
+        disk_volume_application_state
         gadget_bridge_application_state
         gps_application_state
         ota_application_state

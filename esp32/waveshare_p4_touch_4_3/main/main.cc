@@ -7,6 +7,7 @@
 #include "buzz_handler.hh"
 #include "can_esp32.hh"
 #include "clock_handler.hh"
+#include "disk_volume_handler.hh"
 #include "empty_watchdog.hh"
 #include "filesystem.hh"
 #include "gadget_bridge.hh"
@@ -22,6 +23,7 @@
 #include "ota_updater.hh"
 #include "pm_esp32.hh"
 #include "rotary_encoder.hh"
+#include "sdcard_esp32.hh"
 #include "sdkconfig.h"
 #include "speedometer_handler.hh"
 #include "st7701_display_esp32.hh"
@@ -48,11 +50,8 @@
 #include <esp_hosted.h>
 #include <esp_partition.h>
 #include <esp_random.h>
-#include <esp_vfs_fat.h>
 #include <freertos/FreeRTOS.h>
 #include <freertos/task.h>
-#include <sd_pwr_ctrl_by_on_chip_ldo.h>
-#include <sdmmc_cmd.h>
 
 namespace
 {
@@ -445,55 +444,23 @@ app_main(void)
         esp_restart();
     }
 
-    sdmmc_host_t sd_mmc_host_config = SDMMC_HOST_DEFAULT();
-    sdmmc_slot_config_t slot_config = SDMMC_SLOT_CONFIG_DEFAULT();
-
-    sd_mmc_host_config.slot = SDMMC_HOST_SLOT_0;
-    // See https://github.com/espressif/esp-hosted-mcu/blob/main/examples/host_sdcard_with_hosted
-    sd_mmc_host_config.init = []() { return ESP_OK; };
-    sd_mmc_host_config.deinit = []() { return ESP_OK; };
-    sd_mmc_host_config.max_freq_khz = SDMMC_FREQ_HIGHSPEED;
-
-    sd_pwr_ctrl_ldo_config_t ldo_config = {
-        .ldo_chan_id = kSdPwrCtrlLdoIoId,
-    };
-    sd_pwr_ctrl_handle_t pwr_ctrl_handle = NULL;
-
-    auto ret = sd_pwr_ctrl_new_on_chip_ldo(&ldo_config, &pwr_ctrl_handle);
-    if (ret != ESP_OK)
-    {
-        printf("Failed to create a new on-chip LDO power control driver");
-        return;
-    }
-    sd_mmc_host_config.pwr_ctrl_handle = pwr_ctrl_handle;
-
-    // The filesystem
+    // Shared with esp_hosted (SDIO on the other slot). Already initialized by it, normally
     sdmmc_host_init();
 
-    slot_config.width = 4;
-    slot_config.clk = GPIO_NUM_43;
-    slot_config.cmd = GPIO_NUM_44;
-    slot_config.d0 = GPIO_NUM_39;
-    slot_config.d1 = GPIO_NUM_40;
-    slot_config.d2 = GPIO_NUM_41;
-    slot_config.d3 = GPIO_NUM_42;
-    slot_config.flags |= SDMMC_SLOT_FLAG_INTERNAL_PULLUP;
-
-    esp_vfs_fat_sdmmc_mount_config_t mount_config = {
-        .format_if_mount_failed = true,
-        .max_files = 5,
-        .allocation_unit_size = 16 * 1024,
-        .disk_status_check_enable = true,
-        .use_one_fat = false,
-    };
-    sdmmc_card_t* card;
-
-    auto err =
-        esp_vfs_fat_sdmmc_mount("/sdcard", &sd_mmc_host_config, &slot_config, &mount_config, &card);
-    if (err == ESP_OK)
-    {
-        sdmmc_card_print_info(stdout, card);
-    }
+    // Mounted by the volume handler, also when inserted later
+    auto sd_card = std::make_unique<SdCardEsp32>(SdCardEsp32::Config {
+        .power_ldo_channel = kSdPwrCtrlLdoIoId,
+        .slot = SDMMC_HOST_SLOT_0,
+        .clk = GPIO_NUM_43,
+        .cmd = GPIO_NUM_44,
+        .d0 = GPIO_NUM_39,
+        .d1 = GPIO_NUM_40,
+        .d2 = GPIO_NUM_41,
+        .d3 = GPIO_NUM_42,
+        .width = 4,
+        .shared_host = true,
+    });
+    auto disk_volume_handler = std::make_unique<DiskVolumeHandler>(*sd_card, application_state);
 
     esp_hosted_bt_controller_init();
     esp_hosted_bt_controller_enable();
@@ -574,6 +541,7 @@ app_main(void)
     traccar_uploader->Start("traccar_uploader", 8192);
 
     // References to these are kept elsewhere (e.g., by the UI), but the job pool owns them
+    job_pool->AttachPooledThread(std::move(disk_volume_handler));
     job_pool->AttachPooledThread(std::move(storage));
     job_pool->AttachPooledThread(std::move(trip_computer));
     job_pool->AttachPooledThread(std::move(ota_updater));

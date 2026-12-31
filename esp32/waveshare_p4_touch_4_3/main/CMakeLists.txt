@@ -54,12 +54,14 @@ target_link_libraries(${COMPONENT_TARGET}
     button_debouncer
     can_esp32
     clock_handler
+    disk_volume_handler
     gadget_bridge
     geographic_brightness_controller
     git_version_header
     king_shark_bms
     vesc_can_bus_handler
     rotary_encoder
+    sdcard_esp32
     gpio_esp32
     app_simulator
     uart_gps_esp32
