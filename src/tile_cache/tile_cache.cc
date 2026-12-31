@@ -64,8 +64,9 @@ TileCache::TileCache(ApplicationState& application_state,
     , m_pm_lock(std::move(pm_lock))
     , m_filesystem(filesystem)
     , m_https_client(https_client)
-    , m_state_listener(
-          m_state.AttachListener<AS::pixel_position, AS::configuration::tile_style>(GetNotifier()))
+    , m_state_listener(m_state.AttachListener<AS::pixel_position,
+                                              AS::configuration::tile_style,
+                                              AS::disk_volume::mounted>(GetNotifier()))
     , m_state_cache(m_state)
     , m_regions(kRegionConfigurations)
     , m_web_thread(std::make_unique<WebThread>(*this))
@@ -75,6 +76,14 @@ TileCache::TileCache(ApplicationState& application_state,
 
 void
 TileCache::OnStartup()
+{
+    m_style = m_state.Get<AS::configuration::tile_style>();
+
+    m_web_thread->Start("web_tile_fetcher", 4096);
+}
+
+void
+TileCache::ReadApiKey()
 {
     std::string osm_api_key = OSM_API_KEY;
     if (auto data = m_filesystem.ReadFile(kApiKeyFile))
@@ -89,17 +98,18 @@ TileCache::OnStartup()
         }
     }
     m_web_thread->SetOsmApiKey(std::move(osm_api_key));
-
-    MigrateUnstyledTiles(m_filesystem);
-
-    m_style = m_state.Get<AS::configuration::tile_style>();
-    LoadRegions();
-
-    m_web_thread->Start("web_tile_fetcher", 4096);
 }
 
 std::optional<milliseconds>
 TileCache::OnActivation()
+{
+    RunStateMachine();
+
+    return std::nullopt;
+}
+
+std::optional<milliseconds>
+TileCache::HandlePendingData()
 {
     const auto& co = m_state_cache.Pull();
 
@@ -111,12 +121,7 @@ TileCache::OnActivation()
         }
     });
 
-    co.OnNewValue<AS::pixel_position>([this](const auto& pixel_position) {
-        m_regions.Visit(ToTile(pixel_position));
-        m_regions.Visit(ToTile(OsmPointToPoint(pixel_position, kCityZoom)));
-        m_regions.Visit(ToTile(OsmPointToPoint(pixel_position, kLandscapeZoom)));
-        PreloadAround(pixel_position);
-    });
+    co.OnNewValue<AS::pixel_position>([this](const auto& position) { OnPosition(position); });
 
     StyledTile written;
     while (m_written_tiles.pop(written))
@@ -168,6 +173,21 @@ TileCache::OnActivation()
     }
 
     return 75ms;
+}
+
+void
+TileCache::OnPosition(const Point& position)
+{
+    if (position.zoom != kDefaultZoom)
+    {
+        // Not set yet
+        return;
+    }
+
+    m_regions.Visit(ToTile(position));
+    m_regions.Visit(ToTile(OsmPointToPoint(position, kCityZoom)));
+    m_regions.Visit(ToTile(OsmPointToPoint(position, kLandscapeZoom)));
+    PreloadAround(position);
 }
 
 std::optional<std::vector<std::byte>>
@@ -260,12 +280,6 @@ TileCache::LoadTile(const Tile& t)
 void
 TileCache::PreloadAround(const Point& position)
 {
-    if (position.zoom != kDefaultZoom)
-    {
-        // Not set yet
-        return;
-    }
-
     constexpr auto kExtents = hal::GetDisplayExtents();
     const auto first =
         ToTile(position - Point {kExtents.width / 2, kExtents.height / 2, kDefaultZoom});
@@ -518,10 +532,82 @@ TileCache::GetTile(const Tile& at)
 }
 
 
+void
+TileCache::OnTransition(State from, State to)
+{
+    printf("TileCache: %s -> %s\n", StateName(from).data(), StateName(to).data());
+}
+
+
+// WaitForDisk
+TileCache::WaitForDisk::Next
+TileCache::Evaluate(WaitForDisk&)
+{
+    if (m_state.Get<AS::disk_volume::mounted>())
+    {
+        return State::kRunning;
+    }
+
+    return kStay;
+}
+
+
+// Running
+void
+TileCache::Enter(Running&)
+{
+    ReadApiKey();
+    MigrateUnstyledTiles(m_filesystem);
+    LoadRegions();
+
+    // Also if it's the same as before the disk was unmounted
+    OnPosition(*m_state.Get<AS::pixel_position>());
+    RestartPreload();
+
+    // The queue only has room for some of the tiles requested while waiting, and they might not
+    // be shown anymore. So let the UI request them again
+    auto requested = false;
+    Tile t = kInvalidTile;
+    while (m_get_from_coldstore.pop(t))
+    {
+        requested = true;
+    }
+    if (requested)
+    {
+        m_post_office.Send<MSG::tile_loaded>();
+    }
+}
+
+TileCache::Running::Next
+TileCache::Evaluate(Running& state)
+{
+    if (!m_state.Get<AS::disk_volume::mounted>())
+    {
+        return State::kWaitForDisk;
+    }
+
+    state.continue_timer = nullptr;
+    if (auto next = HandlePendingData(); next)
+    {
+        state.continue_timer = StartTimer(*next);
+    }
+
+    return kStay;
+}
+
+
 // The tile fetcher thread
 TileCache::WebThread::WebThread(TileCache& parent)
     : m_parent(parent)
 {
+}
+
+void
+TileCache::WebThread::SetOsmApiKey(std::string api_key)
+{
+    auto lock = std::lock_guard(m_mutex);
+
+    m_osm_api_key = std::move(api_key);
 }
 
 void
@@ -541,7 +627,10 @@ TileCache::WebThread::OnActivation()
     while (m_in_queue.pop(t))
     {
         // Not the parent's current style, which might have changed since
-        auto url = TileUrl(t.style, t.tile, m_osm_api_key);
+        auto url = [this, &t]() {
+            auto lock = std::lock_guard(m_mutex);
+            return TileUrl(t.style, t.tile, m_osm_api_key);
+        }();
         auto path = TilePath(t.style, t.tile);
 
         printf("TileCache: Need tile %ld/%ld. Getting from WEBBEN\n",

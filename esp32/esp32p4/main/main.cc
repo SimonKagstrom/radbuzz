@@ -368,6 +368,7 @@ app_main(void)
     {
         sdmmc_card_print_info(stdout, card);
     }
+    application_state.Set<AS::disk_volume::mounted>(err == ESP_OK);
 
     const i2c_master_bus_config_t i2c_mst_config = {
         .i2c_port = I2C_NUM_1,

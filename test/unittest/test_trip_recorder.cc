@@ -30,6 +30,8 @@ public:
             mock_filesystem::SetFile(path, contents);
         }
 
+        state.Set<AS::disk_volume::mounted>(true);
+
         SetThread(&recorder);
         recorder.Start("trip_recorder");
 
@@ -723,6 +725,82 @@ TEST_CASE_FIXTURE(Fixture, "lines which can't be written are dropped")
             CHECK(json[0].Get<uint32_t>("utc") == kUtc + 1);
         }
     }
+}
+
+TEST_CASE_FIXTURE(Fixture, "a trip continues when the disk has been away")
+{
+    Fix(kUtc);
+    Stop();
+    StartMoving();
+    // Not written yet
+    Fix(kUtc + 1);
+
+    state.Set<AS::disk_volume::mounted>(false);
+    RunLoopWhileReady();
+    Fix(kUtc + 2);
+    Fix(kUtc + 3);
+    Stop();
+    REQUIRE(Lines(TripPath(kUtc)).size() == 1);
+
+    // From another trip
+    mock_filesystem::SetFile(TripPath(kUtc - 100), "old\n");
+
+    WHEN("the disk is mounted again")
+    {
+        state.Set<AS::disk_volume::mounted>(true);
+        StartMoving();
+
+        THEN("the unwritten lines are written")
+        {
+            auto lines = JsonLines(TripPath(kUtc));
+            REQUIRE(lines.size() == 2);
+            CHECK(lines[1].Get<uint32_t>("utc") == kUtc + 1);
+        }
+
+        THEN("only the other trip is closed")
+        {
+            CHECK(filesystem.FileExists(TripPath(kUtc)));
+            CHECK_FALSE(filesystem.FileExists(RawPath(kUtc)));
+            CHECK(filesystem.FileExists(RawPath(kUtc - 100)));
+            CHECK(NewRecordedTrips() == 1);
+        }
+
+        AND_WHEN("another fix arrives")
+        {
+            Fix(kUtc + 4);
+            Stop();
+
+            THEN("it's in the same file, without the ones from when the disk was away")
+            {
+                std::vector<uint32_t> times;
+                for (const auto& json : JsonLines(TripPath(kUtc)))
+                {
+                    times.push_back(*json.Get<uint32_t>("utc"));
+                }
+
+                // The last fix before mounting is still the current position then
+                CHECK(times == std::vector {kUtc, kUtc + 1, kUtc + 3, kUtc + 4});
+            }
+        }
+    }
+}
+
+TEST_CASE_FIXTURE(Fixture, "trips are closed when the disk is mounted after startup")
+{
+    state.Set<AS::disk_volume::mounted>(false);
+    mock_filesystem::SetFile(TripPath(kUtc), "old\n");
+
+    TripRecorder second {state, post_office, filesystem};
+    SetThread(&second);
+    second.Start("trip_recorder_2");
+    RunLoopWhileReady();
+    REQUIRE(filesystem.FileExists(TripPath(kUtc)));
+
+    state.Set<AS::disk_volume::mounted>(true);
+    RunLoopWhileReady();
+
+    CHECK_FALSE(filesystem.FileExists(TripPath(kUtc)));
+    CHECK(filesystem.FileExists(RawPath(kUtc)));
 }
 
 TEST_SUITE_END();

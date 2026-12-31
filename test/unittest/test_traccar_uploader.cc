@@ -93,10 +93,12 @@ public:
                                      .SIDE_EFFECT(CHECK(UploadActive()))
                                      .RETURN(std::vector<std::byte> {}));
 
+        state.Set<AS::disk_volume::mounted>(true);
         state.Set<AS::wifi::connected>(true);
 
         SetThread(&uploader);
         uploader.Start("traccar_uploader");
+        RunLoopWhileReady();
     }
 
     ~Fixture()
@@ -325,6 +327,7 @@ TEST_CASE_FIXTURE(Fixture, "an unchanged traccar.txt isn't imported again")
     TraccarUploader second {state, post_office, filesystem, https_client};
     SetThread(&second);
     second.Start("traccar_uploader_2");
+    RunLoopWhileReady();
 
     CHECK(state.Get<AS::traccar::configuration>()->id == "other");
     CHECK(LastSentUtc() == kUtc);
@@ -340,8 +343,6 @@ TEST_CASE_FIXTURE(Fixture, "a changed traccar.txt starts over with a partly uplo
     TraccarUploader second {state, post_office, filesystem, https_client};
     SetThread(&second);
     second.Start("traccar_uploader_2");
-    CHECK(LastSentUtc() == 0);
-
     RunLoopWhileReady();
 
     REQUIRE(requests.size() == 3);
@@ -769,6 +770,33 @@ TEST_CASE_FIXTURE(Fixture, "a sent trip with the same name is replaced")
     CHECK(requests == std::vector {Url(0), LastUrl(1)});
     CHECK(Contents(kSentPath) == Trip(2));
     CHECK_FALSE(filesystem.FileExists(kLogPath));
+}
+
+TEST_CASE_FIXTURE(Fixture, "nothing is uploaded until the disk is mounted")
+{
+    state.Set<AS::disk_volume::mounted>(false);
+    RunLoopWhileReady();
+
+    // E.g., edited on a computer
+    mock_filesystem::SetFile(TraccarUploader::kConfigurationFile,
+                             R"({"url": "https://pi.tail.ts.net", "id": "new"})");
+    mock_filesystem::SetFile(kLogPath, Trip(2));
+    NewCompactedTrip();
+    AdvanceTimeAndRunLoop(TraccarUploader::kRetryTime);
+
+    CHECK(requests.empty());
+    CHECK(state.Get<AS::traccar::configuration>()->id == "radbuzz");
+
+    WHEN("the disk is mounted")
+    {
+        state.Set<AS::disk_volume::mounted>(true);
+        RunLoopWhileReady();
+
+        THEN("the configuration is imported, and the trip is uploaded with it")
+        {
+            CHECK(requests == std::vector {Url(0, "new"), LastUrl(1, "new")});
+        }
+    }
 }
 
 TEST_SUITE_END();

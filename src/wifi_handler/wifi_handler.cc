@@ -16,7 +16,9 @@ WifiHandler::WifiHandler(ApplicationState& state,
     , m_post_office(post_office)
     , m_filesystem(filesystem)
     , m_wifi_client(wifi_client)
-    , m_state_listener(m_state.AttachListener<AS::wifi::networks, AS::is_moving>(GetNotifier()))
+    , m_state_listener(
+          m_state.AttachListener<AS::wifi::networks, AS::is_moving, AS::disk_volume::mounted>(
+              GetNotifier()))
     , m_state_cache(m_state)
     , m_mailbox(m_post_office.Subscribe<MSG::start_wifi_scan, MSG::wifi_connect>(GetNotifier()))
 {
@@ -261,6 +263,20 @@ void
 WifiHandler::OnTransition(State from, State to)
 {
     printf("Wifi: %s -> %s\n", StateName(from).data(), StateName(to).data());
+}
+
+
+// WaitForDisk
+WifiHandler::WaitForDisk::Next
+WifiHandler::Evaluate(WaitForDisk&)
+{
+    // Don't require a disk if there is something to do without it
+    if (m_state.Get<AS::disk_volume::mounted>() || HasKnownNetworks() || ScanOrConnectRequested())
+    {
+        return State::kLoadKnownNetworks;
+    }
+
+    return kStay;
 }
 
 

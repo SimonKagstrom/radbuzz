@@ -11,7 +11,9 @@ scan after the request picks it if it's in range.
 
 ```mermaid
 stateDiagram-v2
-    [*] --> LoadKnownNetworks
+    [*] --> WaitForDisk
+
+    WaitForDisk --> LoadKnownNetworks : Disk mounted, any known networks, or scan/connect requested
 
     LoadKnownNetworks --> On : Any known networks
     LoadKnownNetworks --> Off : No known networks
@@ -48,6 +50,7 @@ stateDiagram-v2
 
 ## States
 
+- **WaitForDisk**: Wait for the disk with `SSID.TXT`, unless wifi can be used without it
 - **LoadKnownNetworks**: Import `SSID.TXT` to the configuration, if it has changed
 - **On**: Turn on wifi
 - **Off**: Turn off wifi. The result of an interrupted scan is ignored

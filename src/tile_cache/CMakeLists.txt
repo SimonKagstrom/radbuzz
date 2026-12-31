@@ -16,6 +16,8 @@ library_from_data(${TILE_STYLE_SAMPLES_DIR}/landscap.png tile_style_landscape)
 library_from_data(${TILE_STYLE_SAMPLES_DIR}/mobatlas.png tile_style_mobile_atlas)
 library_from_data(${TILE_STYLE_SAMPLES_DIR}/neighbor.png tile_style_neighbourhood)
 
+generate_state_machine(tile_cache_state_machine tile_cache_state_machine.md)
+
 add_library(tile_cache EXCLUDE_FROM_ALL
     png_decoder.cc
     tile_cache.cc
@@ -39,6 +41,7 @@ PUBLIC
     wgs84_to_osm_point
     filesystem_implementation
     radbuzz_messages
+    tile_cache_state_machine
 PRIVATE
     json_object
     pngdec

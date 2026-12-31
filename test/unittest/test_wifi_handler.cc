@@ -48,6 +48,7 @@ public:
     {
         mock_filesystem::Clear();
 
+        state.Set<AS::disk_volume::mounted>(true);
         state.Set<AS::wifi::networks>({{{"Home", "home-password"}}});
 
         // Default behavior of the wifi client: Scans finish immediately with
@@ -1626,6 +1627,60 @@ TEST_CASE_FIXTURE(Fixture, "requested networks at the length limits are accepted
 
     REQUIRE(KnownNetworks().front() == WifiSsidNetwork {ssid, password});
     REQUIRE(connected_ssid == ssid);
+}
+
+TEST_CASE_FIXTURE(Fixture, "ssid.txt is imported when the disk is mounted later")
+{
+    state.Set<AS::disk_volume::mounted>(false);
+    state.Set<AS::wifi::networks>({});
+    mock_filesystem::SetFile(WifiHandler::kSsidFile, kOfficeFile);
+    networks_in_range = InRange({"Office"});
+
+    Start();
+    REQUIRE(KnownNetworks().empty());
+    REQUIRE(scan_count == 0);
+
+    WHEN("the disk is mounted")
+    {
+        state.Set<AS::disk_volume::mounted>(true);
+        RunUntilStable();
+
+        THEN("the network is connected directly")
+        {
+            CHECK(connected_ssid == "Office");
+            CHECK(state.Get<AS::wifi::connected>());
+        }
+    }
+}
+
+TEST_CASE_FIXTURE(Fixture, "wifi works without a disk")
+{
+    state.Set<AS::disk_volume::mounted>(false);
+
+    WHEN("there are known networks")
+    {
+        Start();
+
+        THEN("they are connected")
+        {
+            CHECK(connected_ssid == "Home");
+            CHECK(state.Get<AS::wifi::connected>());
+        }
+    }
+
+    WHEN("a scan is requested without known networks")
+    {
+        state.Set<AS::wifi::networks>({});
+        Start();
+        REQUIRE(scan_count == 0);
+
+        RequestScan();
+
+        THEN("it's done")
+        {
+            CHECK(scan_count == 1);
+        }
+    }
 }
 
 TEST_SUITE_END();

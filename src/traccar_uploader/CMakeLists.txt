@@ -1,3 +1,5 @@
+generate_state_machine(traccar_uploader_state_machine traccar_uploader_state_machine.md)
+
 add_library(traccar_uploader EXCLUDE_FROM_ALL
     traccar_uploader.cc
 )
@@ -15,6 +17,7 @@ PUBLIC
     https_client
     post_office
     radbuzz_messages
+    traccar_uploader_state_machine
 PRIVATE
     json_object
     radbuzz_interface

@@ -6,16 +6,30 @@
 #include "https_client.hh"
 #include "messages.hh"
 #include "post_office.hh"
+#include "traccar_uploader_state_machine_base.hh"
 
 #include <optional>
 #include <string>
 #include <string_view>
 
+struct TraccarUploaderStateData : TraccarUploaderStateMachineData
+{
+    struct Uploading : TraccarUploaderStateMachineData::Uploading
+    {
+        bool all_uploaded {false};
+    };
+
+    struct UploadFailed : TraccarUploaderStateMachineData::UploadFailed
+    {
+        os::TimerHandle timer;
+    };
+};
+
 /**
  * @brief Uploads compacted trips to a Traccar server, with the OsmAnd protocol
  *
- * At startup, traccar.txt is imported into the configuration (and thereby the NVM), if it has
- * changed since the last import. It's JSON, with the server url, the device id for real trips,
+ * When the disk is mounted, traccar.txt is imported into the configuration (and thereby the
+ * NVM), if it has changed since the last import. It's JSON, with the server url, the device id for real trips,
  * and optionally the device id for demo trips:
  *
  *   {"url": "https://host.tailnet.ts.net", "id": "k3v9x2qmw7rt", "demo_id": "p8d4n6hzc1ya"}
@@ -33,7 +47,9 @@
  *
  * AS::traccar::upload_active is set while points are sent, but not while waiting to retry.
  */
-class TraccarUploader : public os::BaseThread
+class TraccarUploader
+    : public os::BaseThread,
+      public TraccarUploaderStateMachineBase<TraccarUploader, TraccarUploaderStateData>
 {
 public:
     static constexpr auto kConfigurationFile = "traccar.txt";
@@ -59,10 +75,25 @@ public:
     CreatePointRequest(std::string_view server, std::string_view device_id, std::string_view line);
 
 private:
-    void OnStartup() final;
+    friend TraccarUploaderStateMachineBase;
+
+    // TraccarUploaderStateMachineBase, see traccar_uploader_state_machine.md
+    WaitForDisk::Next Evaluate(WaitForDisk&);
+    ImportConfiguration::Next Evaluate(ImportConfiguration&);
+    WaitForWifi::Next Evaluate(WaitForWifi&);
+    Uploading::Next Evaluate(Uploading& state);
+    Idle::Next Evaluate(Idle&);
+    UploadFailed::Next Evaluate(UploadFailed& state);
+
+    void Enter(ImportConfiguration&);
+    void Enter(Uploading& state);
+    void Enter(UploadFailed& state);
+
+    void OnTransition(State from, State to);
+
     std::optional<milliseconds> OnActivation() final;
 
-    void ImportConfiguration();
+    void ReadConfigurationFile();
 
     /// Upload every pending trip, true if there's nothing left
     bool UploadAll();
@@ -75,4 +106,7 @@ private:
     HttpsClient& m_https_client;
     ListenerCookie m_listener;
     std::unique_ptr<Mailbox<MSG::AllMessages>> m_mailbox;
+
+    /// Compacted since the last upload was started
+    bool m_new_trip {false};
 };

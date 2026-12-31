@@ -56,7 +56,9 @@ TripRecorder::TripRecorder(ApplicationState& state,
                            Filesystem& filesystem)
     : m_state(state)
     , m_filesystem(filesystem)
-    , m_listener(m_state.AttachListener<AS::pixel_position, AS::is_moving>(GetNotifier()))
+    , m_listener(
+          m_state.AttachListener<AS::pixel_position, AS::is_moving, AS::disk_volume::mounted>(
+              GetNotifier()))
     , m_state_cache(m_state)
     , m_post_office(post_office)
     , m_mailbox(m_post_office.Subscribe<MSG::reset_trip>(GetNotifier()))
@@ -71,14 +73,14 @@ TripRecorder::Directory(std::string_view root, std::string_view directory)
 }
 
 void
-TripRecorder::OnStartup()
+TripRecorder::CloseOldTrips()
 {
     // A trip left from before a power-off is closed, the same as on a reset
     const auto current = Directory(kTripsRoot, kCurrentDirectory);
     const auto raw = Directory(kTripsRoot, kRawDirectory);
     for (const auto& entry : m_filesystem.ListDirectory(current))
     {
-        if (entry.is_directory)
+        if (entry.is_directory || IsCurrentTrip(kTripsRoot, entry.name))
         {
             continue;
         }
@@ -97,12 +99,18 @@ TripRecorder::OnStartup()
     const auto demo_current = Directory(kDemoRoot, kCurrentDirectory);
     for (const auto& entry : m_filesystem.ListDirectory(demo_current))
     {
-        if (!entry.is_directory &&
+        if (!entry.is_directory && !IsCurrentTrip(kDemoRoot, entry.name) &&
             !m_filesystem.Remove(Directory(demo_current, entry.name)))
         {
             printf("TripRecorder: can't remove demo trip %s\n", entry.name.c_str());
         }
     }
+}
+
+bool
+TripRecorder::IsCurrentTrip(std::string_view root, std::string_view name) const
+{
+    return root == m_root && name == m_filename;
 }
 
 std::optional<milliseconds>
@@ -137,6 +145,14 @@ TripRecorder::OnActivation()
         }
     });
 
+    RunStateMachine();
+
+    return std::nullopt;
+}
+
+void
+TripRecorder::HandlePendingData()
+{
     // The pixel position is less noisy than the GPS position, and changes only when moving at
     // least a few meters. Written together with the position and time by the GPS reader
     m_state_cache.Pull()
@@ -147,8 +163,6 @@ TripRecorder::OnActivation()
                 Flush();
             }
         });
-
-    return std::nullopt;
 }
 
 void
@@ -220,4 +234,48 @@ std::string
 TripRecorder::PathIn(std::string_view directory) const
 {
     return Directory(Directory(m_root, directory), m_filename);
+}
+
+
+void
+TripRecorder::OnTransition(State from, State to)
+{
+    printf("TripRecorder: %s -> %s\n", StateName(from).data(), StateName(to).data());
+}
+
+
+// WaitForDisk
+TripRecorder::WaitForDisk::Next
+TripRecorder::Evaluate(WaitForDisk&)
+{
+    if (m_state.Get<AS::disk_volume::mounted>())
+    {
+        return State::kRecording;
+    }
+
+    return kStay;
+}
+
+
+// Recording
+void
+TripRecorder::Enter(Recording&)
+{
+    CloseOldTrips();
+
+    // From before the disk was unmounted, if any
+    Flush();
+}
+
+TripRecorder::Recording::Next
+TripRecorder::Evaluate(Recording&)
+{
+    if (!m_state.Get<AS::disk_volume::mounted>())
+    {
+        return State::kWaitForDisk;
+    }
+
+    HandlePendingData();
+
+    return kStay;
 }

@@ -5,6 +5,7 @@
 #include "filesystem.hh"
 #include "messages.hh"
 #include "post_office.hh"
+#include "trip_recorder_state_machine_base.hh"
 
 #include <array>
 #include <string>
@@ -20,10 +21,11 @@
  * <root>/raw, MSG::new_recorded_trip is sent, and the next fix starts a new trip. A reset
  * without keep_recorded_trip removes the trip instead (e.g., when demo mode is turned off).
  *
- * At startup, a trip left in current (i.e., at power-off) is closed: a real one is moved to raw
- * like on a reset, and a demo one is removed, so that demo trips are only kept on purpose.
+ * When the disk is mounted, a trip left in current (i.e., at power-off) is closed: a real one is
+ * moved to raw like on a reset, and a demo one is removed, so that demo trips are only kept on
+ * purpose. Nothing is recorded without a disk.
  */
-class TripRecorder : public os::BaseThread
+class TripRecorder : public os::BaseThread, public TripRecorderStateMachineBase<TripRecorder>
 {
 public:
     static constexpr auto kTripsRoot = "trips";
@@ -42,8 +44,24 @@ public:
     static std::string Directory(std::string_view root, std::string_view directory);
 
 private:
-    void OnStartup() final;
+    friend TripRecorderStateMachineBase;
+
+    // TripRecorderStateMachineBase, see trip_recorder_state_machine.md
+    WaitForDisk::Next Evaluate(WaitForDisk&);
+    Recording::Next Evaluate(Recording&);
+
+    void Enter(Recording&);
+
+    void OnTransition(State from, State to);
+
     std::optional<milliseconds> OnActivation() final;
+
+    /// Record a new position, and write the buffer when stopping
+    void HandlePendingData();
+
+    /// Close trips in current, except for the one being recorded
+    void CloseOldTrips();
+    bool IsCurrentTrip(std::string_view root, std::string_view name) const;
 
     void Record(const GpsData& data);
     void Flush();

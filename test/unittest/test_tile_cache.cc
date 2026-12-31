@@ -72,8 +72,11 @@ public:
         m_on_web_thread_start =
             NAMED_ALLOW_CALL(*m_kernel_mock, OnThreadStart(_)).LR_WITH(IsWebThread(_1));
 
+        state.Set<AS::disk_volume::mounted>(true);
         cache.Start("tile_cache");
         Run();
+        // From m_black_tile below
+        TileLoadedMessages();
     }
 
     ~Fixture()
@@ -440,6 +443,50 @@ TEST_CASE_FIXTURE(Fixture, "positions in the corner of the world are handled")
 
     CHECK(loads == corner.size());
     CHECK(Draw(corner) == 0);
+}
+
+TEST_CASE_FIXTURE(Fixture, "nothing is loaded until the disk is mounted")
+{
+    state.Set<AS::disk_volume::mounted>(false);
+    Run();
+
+    CreateTiles(home_tiles);
+    MoveTo(home);
+    AdvanceTimeAndRunLoop(1min);
+
+    CHECK(loads == 0);
+    CHECK(Draw(home_tiles) == home_tiles.size());
+    // Would replace the regions on the disk
+    CHECK_FALSE(filesystem.FileExists(RegionsPath(TileStyle::kCycle)));
+
+    WHEN("the disk is mounted")
+    {
+        state.Set<AS::disk_volume::mounted>(true);
+        Run();
+
+        THEN("the UI is told to request the tiles again, which are now loaded")
+        {
+            CHECK(TileLoadedMessages() == 1);
+            CHECK(loads == home_tiles.size());
+            CHECK(Draw(home_tiles) == 0);
+        }
+
+        THEN("the position is part of the saved regions")
+        {
+            CHECK(filesystem.FileExists(RegionsPath(TileStyle::kCycle)));
+        }
+    }
+}
+
+TEST_CASE_FIXTURE(Fixture, "loaded tiles are still shown when the disk is unmounted")
+{
+    CreateTiles(home_tiles);
+    MoveTo(home);
+
+    state.Set<AS::disk_volume::mounted>(false);
+    Run();
+
+    CHECK(Draw(home_tiles) == 0);
 }
 
 TEST_SUITE_END();

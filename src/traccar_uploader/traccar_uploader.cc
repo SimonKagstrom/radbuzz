@@ -75,42 +75,24 @@ TraccarUploader::TraccarUploader(ApplicationState& state,
     : m_state(state)
     , m_filesystem(filesystem)
     , m_https_client(https_client)
-    , m_listener(m_state.AttachListener<AS::wifi::connected>(GetNotifier()))
+    , m_listener(
+          m_state.AttachListener<AS::wifi::connected, AS::disk_volume::mounted>(GetNotifier()))
     , m_mailbox(post_office.Subscribe<MSG::new_compacted_trip>(GetNotifier()))
 {
-}
-
-void
-TraccarUploader::OnStartup()
-{
-    ImportConfiguration();
 }
 
 std::optional<milliseconds>
 TraccarUploader::OnActivation()
 {
-    // Only wakes up, the log directories are walked below
-    m_mailbox->Collect();
+    m_mailbox->Collect().On<MSG::new_compacted_trip>([this](auto) { m_new_trip = true; });
 
-    if (!m_state.Get<AS::wifi::connected>())
-    {
-        // Uploaded when connected again
-        return std::nullopt;
-    }
+    RunStateMachine();
 
-    const auto all_uploaded = UploadAll();
-    m_state.Set<AS::traccar::upload_active>(false);
-
-    if (all_uploaded)
-    {
-        return std::nullopt;
-    }
-
-    return kRetryTime;
+    return std::nullopt;
 }
 
 void
-TraccarUploader::ImportConfiguration()
+TraccarUploader::ReadConfigurationFile()
 {
     auto data = m_filesystem.ReadFile(kConfigurationFile);
     if (!data)
@@ -310,4 +292,126 @@ TraccarUploader::CreatePointRequest(std::string_view server,
     }
 
     return PointRequest {*utc, std::move(out)};
+}
+
+
+void
+TraccarUploader::OnTransition(State from, State to)
+{
+    printf("TraccarUploader: %s -> %s\n", StateName(from).data(), StateName(to).data());
+}
+
+
+// WaitForDisk
+TraccarUploader::WaitForDisk::Next
+TraccarUploader::Evaluate(WaitForDisk&)
+{
+    if (m_state.Get<AS::disk_volume::mounted>())
+    {
+        return State::kImportConfiguration;
+    }
+
+    return kStay;
+}
+
+
+// ImportConfiguration
+void
+TraccarUploader::Enter(ImportConfiguration&)
+{
+    ReadConfigurationFile();
+}
+
+TraccarUploader::ImportConfiguration::Next
+TraccarUploader::Evaluate(ImportConfiguration&)
+{
+    return State::kWaitForWifi;
+}
+
+
+// WaitForWifi
+TraccarUploader::WaitForWifi::Next
+TraccarUploader::Evaluate(WaitForWifi&)
+{
+    if (!m_state.Get<AS::disk_volume::mounted>())
+    {
+        return State::kWaitForDisk;
+    }
+    if (m_state.Get<AS::wifi::connected>())
+    {
+        return State::kUploading;
+    }
+
+    return kStay;
+}
+
+
+// Uploading
+void
+TraccarUploader::Enter(Uploading& state)
+{
+    // Trips compacted from now on might be missed below
+    m_new_trip = false;
+
+    state.all_uploaded = UploadAll();
+    m_state.Set<AS::traccar::upload_active>(false);
+}
+
+TraccarUploader::Uploading::Next
+TraccarUploader::Evaluate(Uploading& state)
+{
+    if (state.all_uploaded)
+    {
+        return State::kIdle;
+    }
+
+    return State::kUploadFailed;
+}
+
+
+// Idle
+TraccarUploader::Idle::Next
+TraccarUploader::Evaluate(Idle&)
+{
+    if (!m_state.Get<AS::disk_volume::mounted>())
+    {
+        return State::kWaitForDisk;
+    }
+    if (!m_state.Get<AS::wifi::connected>())
+    {
+        return State::kWaitForWifi;
+    }
+    if (m_new_trip)
+    {
+        return State::kUploading;
+    }
+
+    return kStay;
+}
+
+
+// UploadFailed
+void
+TraccarUploader::Enter(UploadFailed& state)
+{
+    state.timer = StartTimer(kRetryTime);
+}
+
+TraccarUploader::UploadFailed::Next
+TraccarUploader::Evaluate(UploadFailed& state)
+{
+    if (!m_state.Get<AS::disk_volume::mounted>())
+    {
+        return State::kWaitForDisk;
+    }
+    if (!m_state.Get<AS::wifi::connected>())
+    {
+        return State::kWaitForWifi;
+    }
+    if (m_new_trip || state.timer->IsExpired())
+    {
+        return State::kUploading;
+    }
+
+    return kStay;
 }

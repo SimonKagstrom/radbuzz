@@ -250,6 +250,7 @@ app_main(void)
     {
         sdmmc_card_print_info(stdout, card);
     }
+    application_state.Set<AS::disk_volume::mounted>(err == ESP_OK);
 
     // Devices / helper classes
     auto left_buzzer_gpio = std::make_unique<GpioEsp32>(kPinLeftBuzzer);

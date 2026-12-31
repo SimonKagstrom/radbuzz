@@ -55,6 +55,7 @@ private:
     static constexpr auto kIdleTime = 10s;
 
     // WifiStateMachineBase, see wifi_state_machine.md
+    WaitForDisk::Next Evaluate(WaitForDisk&);
     LoadKnownNetworks::Next Evaluate(LoadKnownNetworks&);
     On::Next Evaluate(On&);
     Scanning::Next Evaluate(Scanning& state);

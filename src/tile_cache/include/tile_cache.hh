@@ -10,6 +10,7 @@
 #include "messages.hh"
 #include "mutex.hh"
 #include "post_office.hh"
+#include "tile_cache_state_machine_base.hh"
 #include "tile_regions.hh"
 #include "tile_styles.hh"
 #include "wgs84_to_osm_point.hh"
@@ -68,7 +69,17 @@ private:
     std::atomic<uint32_t> m_use_count {0};
 };
 
-class TileCache : public os::BaseThread
+struct TileCacheStateData : TileCacheStateMachineData
+{
+    struct Running : TileCacheStateMachineData::Running
+    {
+        // Wakes the thread when there is more to do
+        os::TimerHandle continue_timer;
+    };
+};
+
+class TileCache : public os::BaseThread,
+                  public TileCacheStateMachineBase<TileCache, TileCacheStateData>
 {
 public:
     TileCache(ApplicationState& application_state,
@@ -77,10 +88,12 @@ public:
               Filesystem& filesystem,
               HttpsClient& https_client);
 
-    // Context: Another thread (the user interface)
+    // Context: Another thread (the user interface). Black if not loaded (yet)
     const Image& GetTile(const Tile& at);
 
 private:
+    friend TileCacheStateMachineBase;
+
     // A tile to fetch from the server (or written to disk), which can outlive a style change
     struct StyledTile
     {
@@ -111,10 +124,8 @@ private:
 
         ~WebThread() final = default;
 
-        void SetOsmApiKey(std::string api_key)
-        {
-            m_osm_api_key = std::move(api_key);
-        }
+        // Context: The tile cache thread
+        void SetOsmApiKey(std::string api_key);
 
         bool CanFetchTile() const
         {
@@ -128,12 +139,27 @@ private:
 
         TileCache& m_parent;
         etl::queue_spsc_atomic<StyledTile, 8> m_in_queue;
+
+        // Protects the key, which is read again when the disk is mounted
+        os::mutex m_mutex;
         std::string m_osm_api_key;
     };
+
+    // TileCacheStateMachineBase, see tile_cache_state_machine.md
+    WaitForDisk::Next Evaluate(WaitForDisk&);
+    Running::Next Evaluate(Running& state);
+
+    void Enter(Running&);
+
+    void OnTransition(State from, State to);
 
     void OnStartup() final;
     std::optional<milliseconds> OnActivation() final;
 
+    // Load, download and save what's needed. Returns the time to continue, if there is more to do
+    std::optional<milliseconds> HandlePendingData();
+    void ReadApiKey();
+    void OnPosition(const Point& position);
     void FillFromColdStore();
     // Returns true if stopped early, with more tiles to check on disk
     bool FillFromServer();
@@ -169,6 +195,7 @@ private:
     TileStyle m_style {TileStyle::kCycle};
 
     ListenerCookie m_state_listener;
+    // Only pulled while the disk is mounted
     ApplicationState::PartialReadOnlyCache<AS::pixel_position, AS::configuration::tile_style>
         m_state_cache;
 
