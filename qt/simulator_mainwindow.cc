@@ -8,12 +8,10 @@
 GpioHost MainWindow::m_pin_a;
 GpioHost MainWindow::m_pin_b;
 
-// Oh, the horror!
-extern bool g_upgrade_started;
-
 MainWindow::MainWindow(ApplicationState& application_state,
                        PostOffice<MSG::AllMessages>& post_office,
                        WifiClientHost& wifi_client,
+                       OtaUpdaterHost& ota_updater,
                        QWidget* parent)
     : QMainWindow(parent)
     , RotaryEncoder(m_pin_a, m_pin_b)
@@ -109,8 +107,9 @@ MainWindow::MainWindow(ApplicationState& application_state,
         m_wifi_client.SimulateConnectionLoss();
     });
 
-    connect(
-        m_ui->startUpgradePushButton, &QPushButton::clicked, []() { g_upgrade_started = true; });
+    connect(m_ui->startUpgradePushButton, &QPushButton::clicked, [&ota_updater]() {
+        ota_updater.StartUpload();
+    });
 
     m_speedometer = std::make_unique<SpeedometerQt>(m_ui->speedometerGraphicsView);
 }

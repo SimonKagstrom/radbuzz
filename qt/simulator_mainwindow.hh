@@ -5,6 +5,7 @@
 #include "gpio_host.hh"
 #include "hal/i_input.hh"
 #include "messages.hh"
+#include "ota_updater_host.hh"
 #include "post_office.hh"
 #include "rotary_encoder.hh"
 #include "speedometer_qt.hh"
@@ -31,6 +32,7 @@ public:
     explicit MainWindow(ApplicationState& application_state,
                         PostOffice<MSG::AllMessages>& post_office,
                         WifiClientHost& wifi_client,
+                        OtaUpdaterHost& ota_updater,
                         QWidget* parent = nullptr);
     ~MainWindow() final;
 

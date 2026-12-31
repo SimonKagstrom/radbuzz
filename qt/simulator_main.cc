@@ -73,6 +73,8 @@ main(int argc, char* argv[])
 
     // E.g., sent to the phone by GadgetBridge
     application_state.Set<AS::software_version>(std::string(kSoftwareVersion));
+    // The host filesystem is always there
+    application_state.Set<AS::disk_volume::mounted>(true);
     application_state.Set<AS::wifi::connected>(true);
     application_state.Set<AS::demo_mode>(!use_ble);
     // Stored by VESC, so update to 100km + some random number here
@@ -80,7 +82,10 @@ main(int argc, char* argv[])
 
     auto wifi_client = std::make_unique<WifiClientHost>();
 
-    MainWindow window(application_state, post_office, *wifi_client);
+    auto ota_updater = std::make_unique<OtaUpdaterHost>(
+        false, "Go to http://localhost\nand upload the firmware file");
+
+    MainWindow window(application_state, post_office, *wifi_client, *ota_updater);
 
     srand(seed);
 
@@ -103,7 +108,6 @@ main(int argc, char* argv[])
     auto pm = std::make_unique<PmHost>();
     auto nvm_host = std::make_unique<NvmHost>("nvm.txt");
     auto blitter = std::make_unique<BlitterHost>();
-    auto ota_updater = std::make_unique<OtaUpdaterHost>(false);
     auto watchdog = std::make_unique<EmptyWatchdog>();
 
     // Threads
@@ -153,6 +157,7 @@ main(int argc, char* argv[])
 
     wifi_handler->Start("wifi_handler");
     input->Start("input");
+    ota_updater->Start("ota_updater_host");
     ble_pool->Start("ble");
     buzz_handler->Start("buzz_handler");
     tile_cache->Start("tile_cache");
