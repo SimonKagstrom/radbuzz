@@ -166,21 +166,56 @@
     <property name="geometry">
      <rect>
       <x>960</x>
-      <y>420</y>
-      <width>100</width>
+      <y>395</y>
+      <width>115</width>
       <height>32</height>
      </rect>
     </property>
+    <property name="toolTip">
+     <string>The phone receives a call</string>
+    </property>
     <property name="text">
-     <string>Call</string>
+     <string>Incoming call</string>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="outgoingCallButton">
+    <property name="geometry">
+     <rect>
+      <x>1085</x>
+      <y>395</y>
+      <width>115</width>
+      <height>32</height>
+     </rect>
+    </property>
+    <property name="toolTip">
+     <string>A call is made from the phone (no call screen, only the indicator)</string>
+    </property>
+    <property name="text">
+     <string>Outgoing call</string>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="callAnsweredButton">
+    <property name="geometry">
+     <rect>
+      <x>960</x>
+      <y>430</y>
+      <width>115</width>
+      <height>32</height>
+     </rect>
+    </property>
+    <property name="toolTip">
+     <string>Answer the incoming call on the phone</string>
+    </property>
+    <property name="text">
+     <string>Call answered</string>
     </property>
    </widget>
    <widget class="QPushButton" name="callEndedButton">
     <property name="geometry">
      <rect>
-      <x>1070</x>
-      <y>420</y>
-      <width>100</width>
+      <x>1085</x>
+      <y>430</y>
+      <width>115</width>
       <height>32</height>
      </rect>
     </property>

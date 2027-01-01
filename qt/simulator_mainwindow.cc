@@ -55,11 +55,22 @@ MainWindow::MainWindow(ApplicationState& application_state,
         m_screenshot_index++;
     });
 
+    // The state is set like GadgetBridge does
     connect(m_ui->callButton, &QPushButton::clicked, [this]() {
         m_post_office.Send(MSG::incoming_call {"+1555-132634", "Donald Trunk"});
+        m_application_state.Set<AS::call_ongoing>(true);
+    });
+    // Made from the phone: no message, only the state
+    connect(m_ui->outgoingCallButton, &QPushButton::clicked, [this]() {
+        m_application_state.Set<AS::call_ongoing>(true);
+    });
+    connect(m_ui->callAnsweredButton, &QPushButton::clicked, [this]() {
+        m_post_office.Send(MSG::call_started {});
+        m_application_state.Set<AS::call_ongoing>(true);
     });
     connect(m_ui->callEndedButton, &QPushButton::clicked, [this]() {
         m_post_office.Send(MSG::call_ended {});
+        m_application_state.Set<AS::call_ongoing>(false);
     });
     connect(m_ui->messageButton, &QPushButton::clicked, [this]() {
         m_message_ids.push(m_message_index);
