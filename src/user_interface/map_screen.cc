@@ -16,8 +16,8 @@
 #include <radbuzz_font_16.h>
 #include <radbuzz_font_22.h>
 #include <radbuzz_font_60.h>
-#include <radbuzz_symbols_22.h>
-#include <radbuzz_symbols_40.h>
+#include <radbuzz_indicators_28.h>
+#include <radbuzz_indicators_28_symbols.hh>
 #include <radbuzz_turn_symbols_60.h>
 
 void
@@ -208,9 +208,9 @@ MapScreen::MapScreen(UserInterface& parent, TileCache& tile_cache, uint8_t zoom)
 
 
     m_home_label = lv_label_create(m_screen);
-    lv_obj_set_style_text_font(m_home_label, &radbuzz_symbols_22, LV_PART_MAIN);
+    lv_obj_set_style_text_font(m_home_label, &radbuzz_indicators_28, LV_PART_MAIN);
     lv_obj_set_style_text_color(m_home_label, lv_color_black(), LV_PART_MAIN);
-    lv_label_set_text(m_home_label, LV_SYMBOL_HOME);
+    lv_label_set_text(m_home_label, radbuzz_indicators_28_symbols::kHome);
 
     LayoutForSidePane(false);
     SetZoom(m_zoom);

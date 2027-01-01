@@ -55,18 +55,24 @@ convert_material_symbols(radbuzz_turn_symbols_60 60 4
         fork_right fork_left roundabout_right roundabout_left merge call
 )
 
-convert_symbols(radbuzz_symbols_40
-    40
-    # Battery, GPS, WiFi, BLE, home, pause, warning, call, drive ("email") (see lv_symbol_def.h), " "
-    0xf240-0xf244,0xf124,0xf1eb,0xf293,0xf015,0xf04C,0xf071,0xf095,0xf01C,0x50,0x20
+# The large indicators. battery_low is about 25%
+convert_material_symbols(radbuzz_indicators_48 48 4
+    ICONS
+        battery_full_alt battery_horiz_075 battery_horiz_050 battery_low battery_horiz_000
+        call home location_searching mail warning
+)
+
+# The small status indicators, and home on the map
+convert_material_symbols(radbuzz_indicators_28 28 4
+    ICONS
+        bluetooth home pause wifi
 )
 
 convert_symbols(radbuzz_symbols_22
     22
-    # Home, pause, WiFi, BLE (the small status indicators). Via the fallback of the theme font:
-    # left/right (the menu), ok, close, keyboard, backspace, new line (the keyboard), eye open/close
-    # (show the password)
-    0xf015,0xf04C,0xf1eb,0xf293,0xf053,0xf054,0xf00c,0xf00d,0xf11c,0xf55a,0xf8a2,0xf06e,0xf070
+    # Via the fallback of the theme font: left/right (the menu), ok, close, keyboard, backspace,
+    # new line (the keyboard), eye open/close (show the password). See lv_symbol_def.h
+    0xf053,0xf054,0xf00c,0xf00d,0xf11c,0xf55a,0xf8a2,0xf06e,0xf070
 )
 
 # The wifi networks list
@@ -137,7 +143,8 @@ PRIVATE
     git_version_header
     radbuzz_numbers_font_16_library
     radbuzz_font_22_library
-    radbuzz_symbols_40_library
+    radbuzz_indicators_28_library
+    radbuzz_indicators_48_library
     radbuzz_font_40_library
     radbuzz_font_60_library
     radbuzz_font_120_library

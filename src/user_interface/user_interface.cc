@@ -15,8 +15,9 @@
 
 #include <fmt/format.h>
 #include <radbuzz_font_22.h>
+#include <radbuzz_indicators_28.h>
+#include <radbuzz_indicators_48.h>
 #include <radbuzz_symbols_22.h>
-#include <radbuzz_symbols_40.h>
 
 enum IndicatorType
 {
@@ -41,25 +42,16 @@ constexpr auto kStatusIndicatorTopY = 290;
 // Just above the bottom of the screen on the map
 constexpr auto kStatusIndicatorMapBottomMargin = 2;
 
-// With their symbol (see lv_symbol_def.h), for the alignment
-constexpr std::array<std::pair<IndicatorType, uint32_t>, 3> kStatusIndicators = {{
-    {IndicatorType::kPaused, 0xf04c},
-    {IndicatorType::kWifi, 0xf1eb},
-    {IndicatorType::kBluetooth, 0xf293},
-}};
-// The warning symbol, which the status icons are right aligned with
-constexpr uint32_t kWarningSymbol = 0xf071;
+// Right aligned with the large icons, which have a small margin. All icons of a font have the same
+// width, so they are also centered on each other
+constexpr auto kStatusIndicatorX =
+    kIndicatorColumn + kPixelSize_radbuzz_indicators_48 - kPixelSize_radbuzz_indicators_28 - 2;
 
-// The visible part of a glyph, relative to the label x position
-std::pair<int32_t, int32_t>
-GetGlyphLeftRight(const lv_font_t* font, uint32_t letter)
-{
-    lv_font_glyph_dsc_t dsc {};
-
-    lv_font_get_glyph_dsc(font, &dsc, letter, 0);
-
-    return {dsc.ofs_x, dsc.ofs_x + dsc.box_w};
-}
+constexpr auto kStatusIndicators = std::array {
+    IndicatorType::kPaused,
+    IndicatorType::kWifi,
+    IndicatorType::kBluetooth,
+};
 
 constexpr auto kDisplayIsRotated = hal::GetDisplayRotation() != hal::Rotation::k0;
 
@@ -89,7 +81,8 @@ UserInterface::IndicatorBase::IndicatorBase(UserInterface& parent,
     , m_indicator_label(lv_label_create(lv_layer_top()))
 {
 
-    lv_obj_set_style_text_font(m_indicator_label, font ? font : &radbuzz_symbols_40, LV_PART_MAIN);
+    lv_obj_set_style_text_font(
+        m_indicator_label, font ? font : &radbuzz_indicators_48, LV_PART_MAIN);
     lv_label_set_recolor(m_indicator_label, true);
     lv_label_set_text(m_indicator_label, "");
 
@@ -299,30 +292,13 @@ UserInterface::OnStartup()
     m_indicators[IndicatorType::kGpsLost] = std::make_unique<GpsLostIndicator>(
         *this, Point {kIndicatorColumn, indicator_row_y += kIndicatorRowSpacing});
 
-    m_indicators[IndicatorType::kPaused] =
-        std::make_unique<PausedIndicator>(*this, Point {kIndicatorColumn, 0});
-    m_indicators[IndicatorType::kWifi] =
-        std::make_unique<WifiIndicator>(*this, m_state, Point {kIndicatorColumn, 0});
-    m_indicators[IndicatorType::kBluetooth] =
-        std::make_unique<BluetoothIndicator>(*this, Point {kIndicatorColumn, 0});
-
-    // Right aligned with the large icons: the widest (wifi), with the others centered on it.
     // Placed vertically by PlaceStatusIndicators()
-    int32_t widest = 0;
-    for (auto [type, symbol] : kStatusIndicators)
-    {
-        auto [left, right] = GetGlyphLeftRight(&radbuzz_symbols_22, symbol);
-        widest = std::max(widest, right - left);
-    }
-    const auto status_indicator_center =
-        kIndicatorColumn + GetGlyphLeftRight(&radbuzz_symbols_40, kWarningSymbol).second -
-        widest / 2;
-    for (auto [type, symbol] : kStatusIndicators)
-    {
-        auto [left, right] = GetGlyphLeftRight(&radbuzz_symbols_22, symbol);
-        lv_obj_set_x(m_indicators[type]->m_indicator_label,
-                     status_indicator_center - (left + right) / 2);
-    }
+    m_indicators[IndicatorType::kPaused] =
+        std::make_unique<PausedIndicator>(*this, Point {kStatusIndicatorX, 0});
+    m_indicators[IndicatorType::kWifi] =
+        std::make_unique<WifiIndicator>(*this, m_state, Point {kStatusIndicatorX, 0});
+    m_indicators[IndicatorType::kBluetooth] =
+        std::make_unique<BluetoothIndicator>(*this, Point {kStatusIndicatorX, 0});
 
     ActivateScreen(*m_speedometer_only_screen);
     ResetTrip();
@@ -786,10 +762,10 @@ UserInterface::PlaceStatusIndicators()
         }
 
         y = bottom - (kStatusIndicators.size() - 1) * kStatusIndicatorRowSpacing -
-            lv_font_get_line_height(&radbuzz_symbols_22);
+            lv_font_get_line_height(&radbuzz_indicators_28);
     }
 
-    for (auto [type, symbol] : kStatusIndicators)
+    for (auto type : kStatusIndicators)
     {
         lv_obj_set_y(m_indicators[type]->m_indicator_label, y);
         y += kStatusIndicatorRowSpacing;

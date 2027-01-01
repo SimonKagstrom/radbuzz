@@ -1,9 +1,11 @@
 #pragma once
 
-#include "radbuzz_symbols_22.h"
 #include "user_interface.hh"
 
 #include <fmt/format.h>
+#include <radbuzz_indicators_28.h>
+#include <radbuzz_indicators_28_symbols.hh>
+#include <radbuzz_indicators_48_symbols.hh>
 
 class BatteryIndicator final : public UserInterface::IndicatorBase
 {
@@ -25,24 +27,24 @@ public:
 
         if (battery_soc > 90)
         {
-            m_text = fmt::format("#4CAF50 {}#", LV_SYMBOL_BATTERY_FULL);
+            m_text = fmt::format("#4CAF50 {}#", radbuzz_indicators_48_symbols::kBatteryFullAlt);
         }
         else if (battery_soc > 75)
         {
-            m_text = fmt::format("#4CAF50 {}#", LV_SYMBOL_BATTERY_3);
+            m_text = fmt::format("#4CAF50 {}#", radbuzz_indicators_48_symbols::kBatteryHoriz075);
         }
         else if (battery_soc >= 40)
         {
-            m_text = fmt::format("#4CAF50 {}#", LV_SYMBOL_BATTERY_2);
+            m_text = fmt::format("#4CAF50 {}#", radbuzz_indicators_48_symbols::kBatteryHoriz050);
         }
         else if (battery_soc > 20)
         {
-            m_text = fmt::format("#ffa500 {}#", LV_SYMBOL_BATTERY_1);
+            m_text = fmt::format("#ffa500 {}#", radbuzz_indicators_48_symbols::kBatteryLow);
             bms_text = "#ffa500 •#";
         }
         else
         {
-            m_text = fmt::format("#F44336 {}#", LV_SYMBOL_BATTERY_EMPTY);
+            m_text = fmt::format("#F44336 {}#", radbuzz_indicators_48_symbols::kBatteryHoriz000);
             bms_text = "#F44336 •#";
         }
         lv_label_set_text(m_indicator_label, m_text.c_str());
@@ -72,7 +74,7 @@ class WifiIndicator final : public UserInterface::IndicatorBase
 {
 public:
     WifiIndicator(UserInterface& parent, ApplicationState& state, const Point& position)
-        : UserInterface::IndicatorBase(parent, position, &radbuzz_symbols_22)
+        : UserInterface::IndicatorBase(parent, position, &radbuzz_indicators_28)
         , m_state_cache(state)
     {
         SetBright(false);
@@ -107,9 +109,11 @@ private:
     void SetBright(bool bright)
     {
         m_bright = bright;
-        lv_label_set_text(
-            m_indicator_label,
-            fmt::format("#{} {}#", bright ? "00E676" : "4CAF50", LV_SYMBOL_WIFI).c_str());
+        lv_label_set_text(m_indicator_label,
+                          fmt::format("#{} {}#",
+                                      bright ? "00E676" : "4CAF50",
+                                      radbuzz_indicators_28_symbols::kWifi)
+                              .c_str());
     }
 
     ApplicationState::PartialReadOnlyCache<AS::wifi::connected, AS::traccar::upload_active>
@@ -123,10 +127,11 @@ class BluetoothIndicator final : public UserInterface::IndicatorBase
 {
 public:
     BluetoothIndicator(UserInterface& parent, const Point& position)
-        : UserInterface::IndicatorBase(parent, position, &radbuzz_symbols_22)
+        : UserInterface::IndicatorBase(parent, position, &radbuzz_indicators_28)
     {
-        lv_label_set_text(m_indicator_label,
-                          fmt::format("#4CAF50 {}#", LV_SYMBOL_BLUETOOTH).c_str());
+        lv_label_set_text(
+            m_indicator_label,
+            fmt::format("#4CAF50 {}#", radbuzz_indicators_28_symbols::kBluetooth).c_str());
     }
 
     void Update(ApplicationState& state) final
@@ -140,9 +145,11 @@ class PausedIndicator final : public UserInterface::IndicatorBase
 {
 public:
     PausedIndicator(UserInterface& parent, const Point& position)
-        : UserInterface::IndicatorBase(parent, position, &radbuzz_symbols_22)
+        : UserInterface::IndicatorBase(parent, position, &radbuzz_indicators_28)
     {
-        lv_label_set_text(m_indicator_label, fmt::format("#4CAF50 {}#", LV_SYMBOL_PAUSE).c_str());
+        lv_label_set_text(
+            m_indicator_label,
+            fmt::format("#4CAF50 {}#", radbuzz_indicators_28_symbols::kPause).c_str());
     }
 
     void Update(ApplicationState& state) final
@@ -158,7 +165,9 @@ public:
     GpsLostIndicator(UserInterface& parent, const Point& position)
         : UserInterface::IndicatorBase(parent, position)
     {
-        lv_label_set_text(m_indicator_label, fmt::format("#ffa500 {}# ", LV_SYMBOL_GPS).c_str());
+        lv_label_set_text(
+            m_indicator_label,
+            fmt::format("#ffa500 {}#", radbuzz_indicators_48_symbols::kLocationSearching).c_str());
     }
 
     void Update(ApplicationState& state) final
@@ -173,14 +182,18 @@ public:
         lv_obj_set_hidden(m_indicator_label, false);
         if (state.Get<AS::gps::status>() == GpsStatus::kNoFix)
         {
-            lv_label_set_text(m_indicator_label,
-                              fmt::format("#ffa500 {}# ", LV_SYMBOL_GPS).c_str());
+            lv_label_set_text(
+                m_indicator_label,
+                fmt::format("#ffa500 {}#", radbuzz_indicators_48_symbols::kLocationSearching)
+                    .c_str());
         }
         else
         {
             // Silent, i.e., no incoming data from the GPS - mark red for debugging
-            lv_label_set_text(m_indicator_label,
-                              fmt::format("#F44336 {}# ", LV_SYMBOL_GPS).c_str());
+            lv_label_set_text(
+                m_indicator_label,
+                fmt::format("#F44336 {}#", radbuzz_indicators_48_symbols::kLocationSearching)
+                    .c_str());
         }
     }
 };
@@ -192,8 +205,9 @@ public:
     OverheatedIndicator(UserInterface& parent, const Point& position)
         : UserInterface::IndicatorBase(parent, position)
     {
-        lv_label_set_text(m_indicator_label,
-                          fmt::format("#F44336 {}# ", LV_SYMBOL_WARNING).c_str());
+        lv_label_set_text(
+            m_indicator_label,
+            fmt::format("#F44336 {}#", radbuzz_indicators_48_symbols::kWarning).c_str());
     }
 
     void Update(ApplicationState& state) final
@@ -214,11 +228,11 @@ public:
 
         if (m_parent.m_distance_home_meters / range > 1.0f)
         {
-            m_text = fmt::format("#F44336 {}# ", LV_SYMBOL_HOME);
+            m_text = fmt::format("#F44336 {}#", radbuzz_indicators_48_symbols::kHome);
         }
         else if (m_parent.m_distance_home_meters / range > 0.75f)
         {
-            m_text = fmt::format("#ffa500 {}# ", LV_SYMBOL_HOME);
+            m_text = fmt::format("#ffa500 {}#", radbuzz_indicators_48_symbols::kHome);
         }
         else
         {
@@ -249,16 +263,18 @@ public:
         // The same place for both. During a call, the messages can wait
         if (state.Get<AS::call_ongoing>())
         {
-            lv_label_set_text(m_indicator_label,
-                              fmt::format("#4CAF50 {}# ", LV_SYMBOL_CALL).c_str());
+            lv_label_set_text(
+                m_indicator_label,
+                fmt::format("#4CAF50 {}#", radbuzz_indicators_48_symbols::kCall).c_str());
             // Drawn on top of the side pane, so hidden when it's shown
             lv_obj_set_hidden(m_indicator_label,
                               m_parent.OnCallScreen() || m_parent.SidePaneShown());
         }
         else
         {
-            lv_label_set_text(m_indicator_label,
-                              fmt::format("#4CAF50 {}# ", LV_SYMBOL_DRIVE).c_str());
+            lv_label_set_text(
+                m_indicator_label,
+                fmt::format("#4CAF50 {}#", radbuzz_indicators_48_symbols::kMail).c_str());
             // Not shown when the side pane is
             lv_obj_set_hidden(m_indicator_label, !m_parent.ShowMessagesIcon());
         }
