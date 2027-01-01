@@ -17,7 +17,7 @@ public:
         lv_label_set_recolor(m_bms_label, true);
         lv_label_set_text(m_bms_label, "•");
 
-        lv_obj_align_to(m_bms_label, m_indicator_label, LV_ALIGN_OUT_LEFT_MID, -4, -4);
+        lv_obj_align_to(m_bms_label, m_indicator_label, LV_ALIGN_OUT_LEFT_MID, -4, 0);
     }
 
     void Update(ApplicationState& state) final
