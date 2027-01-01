@@ -4,6 +4,8 @@
 #include "test.hh"
 #include "thread_fixture.hh"
 
+#include <set>
+
 namespace
 {
 
@@ -114,6 +116,54 @@ TEST_CASE_FIXTURE(Fixture, "the trip is reset on demo mode changes")
         THEN("the demo trip isn't kept")
         {
             CHECK(TakeTripResets() == std::vector {false});
+        }
+    }
+}
+
+TEST_CASE_FIXTURE(Fixture, "there is only simulated weather in demo mode")
+{
+    CHECK_FALSE(state.Get<AS::weather>()->valid);
+
+    WHEN("demo mode is started")
+    {
+        SetDemoMode(true);
+
+        THEN("there's weather, which is current in demo time")
+        {
+            const auto weather = state.Get<AS::weather>();
+
+            CHECK(weather->valid);
+            CHECK(weather->condition != WeatherCondition::kUnknown);
+            CHECK(weather->updated == kDemoStartUtc);
+        }
+
+        AND_WHEN("the demo route is followed for long")
+        {
+            constexpr auto kAllConditions = std::to_underlying(WeatherCondition::kValueCount) - 1;
+
+            // Often enough to not miss the shortest street
+            std::set<WeatherCondition> conditions;
+            for (auto i = 0; i < 60 * 60 && conditions.size() < kAllConditions; i++)
+            {
+                AdvanceTimeAndRunLoop(1s);
+                conditions.insert(state.Get<AS::weather>()->condition);
+            }
+
+            THEN("all the weather conditions have been shown")
+            {
+                CHECK(conditions.size() == kAllConditions);
+                CHECK_FALSE(conditions.contains(WeatherCondition::kUnknown));
+            }
+        }
+
+        AND_WHEN("demo mode is turned off")
+        {
+            SetDemoMode(false);
+
+            THEN("the weather is removed")
+            {
+                CHECK_FALSE(state.Get<AS::weather>()->valid);
+            }
         }
     }
 }

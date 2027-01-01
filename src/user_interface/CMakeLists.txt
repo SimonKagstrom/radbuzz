@@ -62,6 +62,13 @@ convert_material_symbols(radbuzz_indicators_48 48 4
         call home location_searching mail warning
 )
 
+# The weather conditions (WeatherCondition), with night variants
+convert_material_symbols(radbuzz_weather_48 48 4
+    ICONS
+        sunny clear_night partly_cloudy_day partly_cloudy_night cloud cloudy_filled foggy air
+        rainy_light rainy rainy_heavy rainy_snow weather_snowy thunderstorm
+)
+
 # The small status indicators, and home on the map
 convert_material_symbols(radbuzz_indicators_28 28 4
     ICONS
@@ -150,5 +157,6 @@ PRIVATE
     radbuzz_font_120_library
     radbuzz_symbols_22_library
     radbuzz_turn_symbols_60_library
+    radbuzz_weather_48_library
     radbuzz_wifi_symbols_22_library
 )

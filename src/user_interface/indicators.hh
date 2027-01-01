@@ -266,9 +266,7 @@ public:
             lv_label_set_text(
                 m_indicator_label,
                 fmt::format("#4CAF50 {}#", radbuzz_indicators_48_symbols::kCall).c_str());
-            // Drawn on top of the side pane, so hidden when it's shown
-            lv_obj_set_hidden(m_indicator_label,
-                              m_parent.OnCallScreen() || m_parent.SidePaneShown());
+            lv_obj_set_hidden(m_indicator_label, m_parent.OnCallScreen());
         }
         else
         {

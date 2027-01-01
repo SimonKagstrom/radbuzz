@@ -12,6 +12,8 @@
 #include "ui_style.hh"
 
 #include <fmt/format.h>
+#include <radbuzz_weather_48.h>
+#include <radbuzz_weather_48_symbols.hh>
 
 constexpr auto kMaxHistogramBarHeight = 150;
 constexpr auto kHistogramBarWidth = 58;
@@ -41,8 +43,51 @@ constexpr Point kTripTimeNavigationPosition {kTripTimePosition.x,
 constexpr Point kTripDistanceNavigationOffset {-20, 0};
 constexpr auto kConsumptionX = 80;
 
+// Older weather isn't shown, e.g., when the phone has been disconnected for long
+constexpr uint32_t kMaxWeatherAgeSeconds = 3 * 60 * 60;
+
 namespace
 {
+
+// The icon, or nullptr if none
+const char*
+GetWeatherIcon(WeatherCondition condition, bool night)
+{
+    using namespace radbuzz_weather_48_symbols;
+
+    switch (condition)
+    {
+    case WeatherCondition::kClear:
+        return night ? kClearNight : kSunny;
+    case WeatherCondition::kFewClouds:
+        return night ? kPartlyCloudyNight : kPartlyCloudyDay;
+    case WeatherCondition::kCloudy:
+        return kCloud;
+    case WeatherCondition::kOvercast:
+        return kCloudyFilled;
+    case WeatherCondition::kFog:
+        return kFoggy;
+    case WeatherCondition::kWindy:
+        return kAir;
+    case WeatherCondition::kDrizzle:
+        return kRainyLight;
+    case WeatherCondition::kRain:
+        return kRainy;
+    case WeatherCondition::kShowers:
+        return kRainyHeavy;
+    case WeatherCondition::kSleet:
+        return kRainySnow;
+    case WeatherCondition::kSnow:
+        return kWeatherSnowy;
+    case WeatherCondition::kThunderstorm:
+        return kThunderstorm;
+    case WeatherCondition::kUnknown:
+    case WeatherCondition::kValueCount:
+        break;
+    }
+
+    return nullptr;
+}
 
 // A flex container, sized after the contents
 lv_obj_t*
@@ -206,6 +251,12 @@ SpeedometerOnlyScreen::SpeedometerOnlyScreen(UserInterface& parent)
     m_range.Align(LV_ALIGN_TOP_LEFT,
                   {0, kPixelSize_radbuzz_font_40 + kPixelSize_radbuzz_font_22 + 10});
 
+    // As wide as the range, to align the units
+    m_weather = CreateDatum(DatumAlignment::kLeft, "", "-99", "°C");
+    lv_obj_set_style_text_font(m_weather.description_label, &radbuzz_weather_48, LV_PART_MAIN);
+    lv_obj_set_style_pad_row(m_weather.container, 0, LV_PART_MAIN);
+    m_weather.AlignTo(m_range.container, LV_ALIGN_OUT_BOTTOM_LEFT, {0, 4});
+
     m_temperature =
         CreateDatum(DatumAlignment::kRight, "Controller/Motor/BMS/Cell", "0/0/0/0", "°C");
     m_temperature.Align(LV_ALIGN_TOP_RIGHT, {-16, 4});
@@ -322,6 +373,7 @@ SpeedometerOnlyScreen::Update()
     {
         Layout(side_pane_shown, navigating);
     }
+    UpdateWeather(side_pane_shown);
 
     auto recent_entries = m_parent.m_trip_computer.GetRecentEntries();
     debug_assert(recent_entries.size() == m_recent_entry_bars.size());
@@ -387,9 +439,32 @@ SpeedometerOnlyScreen::Update()
                        &m_trip_time,
                        &m_range,
                        &m_power,
-                       &m_consumption})
+                       &m_consumption,
+                       &m_weather})
     {
         datum->Refresh();
+    }
+}
+
+void
+SpeedometerOnlyScreen::UpdateWeather(bool side_pane_shown)
+{
+    const auto weather = m_parent.m_state.Get<AS::weather>();
+    const auto utc = m_parent.m_state.Get<AS::clock>();
+
+    // The clock can also have been set backwards since
+    const auto is_recent =
+        utc <= weather->updated || utc - weather->updated < kMaxWeatherAgeSeconds;
+    const auto icon = weather->valid && is_recent
+                          ? GetWeatherIcon(weather->condition, weather->IsNight(utc))
+                          : nullptr;
+
+    // Like the range, hidden by the side pane
+    m_weather.SetHidden(side_pane_shown || !icon);
+    if (icon)
+    {
+        lv_label_set_text_static(m_weather.description_label, icon);
+        lv_label_set_text(m_weather.value_label, fmt::format("{}", weather->temperature).c_str());
     }
 }
 

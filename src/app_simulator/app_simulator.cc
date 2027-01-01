@@ -41,6 +41,9 @@ constexpr auto kStreets = std::array {
     "Braxvägen",
 };
 
+// 04:20 and 21:10 in Stockholm on 2015-07-31, the first demo day
+constexpr uint32_t kDemoSunrise = 1438309200;
+constexpr uint32_t kDemoSunset = 1438369800;
 
 AppSimulator::AppSimulator(ApplicationState& app_state, PostOffice<MSG::AllMessages>& post_office)
     : m_application_state(app_state)
@@ -79,6 +82,28 @@ AppSimulator::SetupStreetOrder()
     m_distance_left = 500;
 }
 
+void
+AppSimulator::SetNextWeather()
+{
+    Weather weather {};
+
+    weather.location = "Stockholm";
+    weather.updated = m_utc;
+    weather.sunrise = kDemoSunrise;
+    weather.sunset = kDemoSunset;
+    weather.valid = true;
+    weather.condition = m_weather_condition;
+    weather.temperature = static_cast<int8_t>(static_cast<int>(m_random_engine() % 40) - 10);
+    m_application_state.Set<AS::weather>(std::move(weather));
+
+    m_weather_condition =
+        static_cast<WeatherCondition>(std::to_underlying(m_weather_condition) + 1);
+    if (m_weather_condition == WeatherCondition::kValueCount)
+    {
+        m_weather_condition = WeatherCondition::kClear;
+    }
+}
+
 std::optional<milliseconds>
 AppSimulator::OnActivation()
 {
@@ -89,15 +114,17 @@ AppSimulator::OnActivation()
         const auto turned_off = old == true && now == false;
         if (turned_off)
         {
-            // Disable navigation and BMS data
+            // Disable navigation, BMS data and the weather
             printf("Navigation deactivated\n");
             m_application_state.Set<AS::navigation::active>(false);
             m_application_state.Set<AS::bms_data>(BmsData {});
+            m_application_state.Set<AS::weather>(Weather {});
         }
         else
         {
             m_utc = m_application_state.Get<AS::demo::next_start_utc>();
             m_application_state.Set<AS::demo::next_start_utc>(m_utc + kTimeBetweenStarts.count());
+            SetNextWeather();
         }
 
         // A demo trip is only kept by resetting it in demo mode, so that demo mode can be used
@@ -151,6 +178,7 @@ AppSimulator::OnActivation()
         {
             m_turn_symbol = TurnSymbol::kNone;
         }
+        SetNextWeather();
     }
     m_distance_left = MetersBetweenPoints(m_current_point, *m_next_point);
 

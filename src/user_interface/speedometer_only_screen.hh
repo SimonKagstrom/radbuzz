@@ -83,6 +83,9 @@ private:
 
     void DrawHistogramLines(lv_layer_t* layer);
 
+    // Hidden without (recent) weather
+    void UpdateWeather(bool side_pane_shown);
+
     // Move/hide things to make room for the side pane and the navigation widget
     void Layout(bool side_pane_shown, bool navigating);
 
@@ -109,6 +112,8 @@ private:
     Datum m_range;
     Datum m_power;
     Datum m_consumption;
+    // With the icon as the description
+    Datum m_weather;
 
     bool m_laid_out_for_side_pane {false};
     bool m_laid_out_for_navigation {false};

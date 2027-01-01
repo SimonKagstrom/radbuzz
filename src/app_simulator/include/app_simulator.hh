@@ -25,6 +25,9 @@ private:
 
     void SetupStreetOrder();
 
+    /// Cycles through the weather conditions
+    void SetNextWeather();
+
     ApplicationState& m_application_state;
     PostOffice<MSG::AllMessages>& m_post_office;
 
@@ -56,6 +59,7 @@ private:
     int8_t m_soc_delta {-1};
 
     TurnSymbol m_turn_symbol {TurnSymbol::kDestination};
+    WeatherCondition m_weather_condition {WeatherCondition::kClear};
 
     /// The demo GPS time, which is unrelated to the real time
     uint32_t m_utc {0};

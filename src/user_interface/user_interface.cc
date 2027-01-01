@@ -124,7 +124,8 @@ UserInterface::UserInterface(hal::IDisplay& display,
                                               AS::wh_consumed,
                                               AS::wh_regenerated,
                                               AS::call_ongoing,
-                                              AS::clock>(GetNotifier());
+                                              AS::clock,
+                                              AS::weather>(GetNotifier());
     m_mailbox = m_post_office.Subscribe<MSG::incoming_call,
                                         MSG::tile_loaded,
                                         MSG::call_ended,
@@ -278,18 +279,13 @@ UserInterface::OnStartup()
         *this,
         Point {hal::GetDisplayExtents().width - DigitalSpeedometerWidget::kBoxDimensions - 72, 0});
 
-    // In the middle of the left edge, which is free on all screens (and where the side pane with
-    // the messages appears). Not at the top middle, where the clock is
-    constexpr auto kCallIndicatorX = 8;
-    auto& call_indicator = m_indicators[IndicatorType::kCallOngoing];
-    call_indicator = std::make_unique<CallIndicator>(*this, Point {0, 0});
-    lv_obj_align(call_indicator->m_indicator_label, LV_ALIGN_LEFT_MID, kCallIndicatorX, 0);
-
     m_indicators[IndicatorType::kOverheated] = std::make_unique<OverheatedIndicator>(
         *this, Point {kIndicatorColumn, indicator_row_y += kIndicatorRowSpacing});
     m_indicators[IndicatorType::kHome] = std::make_unique<HomeIndicator>(
         *this, Point {kIndicatorColumn, indicator_row_y += kIndicatorRowSpacing});
     m_indicators[IndicatorType::kGpsLost] = std::make_unique<GpsLostIndicator>(
+        *this, Point {kIndicatorColumn, indicator_row_y += kIndicatorRowSpacing});
+    m_indicators[IndicatorType::kCallOngoing] = std::make_unique<CallIndicator>(
         *this, Point {kIndicatorColumn, indicator_row_y += kIndicatorRowSpacing});
 
     // Placed vertically by PlaceStatusIndicators()
@@ -345,7 +341,7 @@ UserInterface::SetHelp(bool on)
 
     m_explanatory_bubbles.push_back(
         std::make_unique<SpeechBubble>(m_indicators[IndicatorType::kCallOngoing]->m_indicator_label,
-                                       SpeechBubble::Direction::kRight,
+                                       SpeechBubble::Direction::kLeft,
                                        "Call ongoing /\nunread messages"));
 
     m_explanatory_bubbles.push_back(

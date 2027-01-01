@@ -23,7 +23,8 @@ constexpr int kLabelToValueGap = 20;
 constexpr int kValueToUnitGap = 5;
 constexpr int kFirstRowYOffset = 4;
 constexpr int kRowSpacing = kPixelSize_radbuzz_font_60 + 10;
-constexpr int kSecondColumnRightXOffset = 260;
+// Leaves room for the unit ("Wh/km") to the left of the indicator icons
+constexpr int kSecondColumnRightXOffset = 250;
 constexpr int kSingleColumnValueWidth =
     kValueColumnWidth + (kSecondColumnRightXOffset - kValueRightXOffset);
 
