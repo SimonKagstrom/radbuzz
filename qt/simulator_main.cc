@@ -92,16 +92,21 @@ main(int argc, char* argv[])
     auto job_pool = std::make_unique<JobPoolThread>();
 
     // Devices / helper classes
-    std::unique_ptr<hal::IBleServer> ble_server;
+    std::unique_ptr<BleServerQt> ble_server_qt;
+    std::unique_ptr<BleServerHost> ble_server_host;
     if (use_ble)
     {
         // Gadgetbridge recognizes the device as a Bangle.js from the name prefix
-        ble_server = std::make_unique<BleServerQt>("Bangle.js radbuzz_qt");
+        ble_server_qt = std::make_unique<BleServerQt>("Bangle.js radbuzz_qt");
     }
     else
     {
-        ble_server = std::make_unique<BleServerHost>();
+        ble_server_host = std::make_unique<BleServerHost>();
     }
+    // Both implement the stack (for BleConnection) and the server (for GadgetBridge)
+    hal::IBle& ble = use_ble ? static_cast<hal::IBle&>(*ble_server_qt) : *ble_server_host;
+    hal::IBleServer& ble_server =
+        use_ble ? static_cast<hal::IBleServer&>(*ble_server_qt) : *ble_server_host;
     auto ble_client = std::make_unique<BleClientHost>();
     auto filesystem = std::make_unique<Filesystem>("./app_data");
     auto https_client = std::make_unique<HttpsClient>();
@@ -129,9 +134,9 @@ main(int argc, char* argv[])
         application_state, post_office, pm->CreateFullPowerLock(), *filesystem, *https_client);
     // All BLE handling in the same context. The connection first, since it starts the server
     auto ble_pool = std::make_unique<JobPoolThread>();
-    ble_pool->AttachPooledThread(std::make_unique<BleConnection>(*ble_server, application_state));
+    ble_pool->AttachPooledThread(std::make_unique<BleConnection>(ble, application_state));
     ble_pool->AttachPooledThread(
-        std::make_unique<GadgetBridge>(*ble_server, application_state, post_office));
+        std::make_unique<GadgetBridge>(ble_server, application_state, post_office));
     ble_pool->AttachPooledThread(std::make_unique<KingSharkBms>(application_state, *ble_client));
     auto buzz_handler = std::make_unique<BuzzHandler>(
         window.GetLeftBuzzer(), window.GetRightBuzzer(), application_state);

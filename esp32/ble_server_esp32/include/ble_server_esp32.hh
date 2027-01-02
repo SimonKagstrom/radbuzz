@@ -1,5 +1,6 @@
 #pragma once
 
+#include "hal/i_ble.hh"
 #include "hal/i_ble_client.hh"
 #include "hal/i_ble_server.hh"
 
@@ -17,7 +18,8 @@
 #include <unordered_set>
 #include <vector>
 
-class BleServerEsp32 final : public hal::IBleServer, public hal::IBleClient
+/// The NimBLE stack, with the GATT server (e.g., GadgetBridge) and client (e.g., the BMS)
+class BleServerEsp32 final : public hal::IBle, public hal::IBleServer, public hal::IBleClient
 {
 public:
     BleServerEsp32();

@@ -1,9 +1,10 @@
 #pragma once
 
+#include "hal/i_ble.hh"
 #include "hal/i_ble_server.hh"
 
 /// A BLE server which does nothing, for use with the demo mode
-class BleServerHost : public hal::IBleServer
+class BleServerHost : public hal::IBle, public hal::IBleServer
 {
 private:
     ListenerCookie
